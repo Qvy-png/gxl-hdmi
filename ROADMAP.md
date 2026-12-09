@@ -15,7 +15,7 @@ connected monitor, correct native mode in the mode list, working console (+ opti
 labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceiling.
 
 ## Checklist
-- [ ] **H1 — diagnose the -19** (offline part DONE 2026-12-09 tick 1; live part blocked on board power):
+- [x] **H1 — diagnose the -19** (superseded by the CLOSED entry below):
       is hdmi-tx node disabled/missing in the deployed DTB, or a
       failed dependency (supply/clocks/regmap-range)? Compare live /proc/device-tree vs
       the rouge board DTS (aml-q96x-rouge lineage — this box runs the rouge image, DTB
@@ -24,6 +24,22 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       partition is keyman-encrypted, vendor DTBs are NOT extractable from it
       (skill amlogic-vendor-emmc-dump-triage). Not needed anyway — see findings below.
       Run `scripts/h1-diagnose.sh` on the board when it is up (read-only battery).
+- [x] **H1 — diagnose the -19 — CLOSED offline 2026-12-09 tick 2** (board still dark):
+      Verified against the actual rouge debs (`~/Downloads/aml-x96q-rouge-905l/output/debs`):
+      ALL 5 kernel builds (P46a3..Pf800) contain `amlogic,meson-gxlx2-dw-hdmi` match +
+      `meson_dw_hdmi_gxlx2_data`; ALL rouge DTBs carry hdmi-tx@c883a000 with
+      compatible=gxlx2, status=okay, reg=<0 0xda800000 0x10000>, 3 resets
+      (hdmitx_apb/hdmitx/hdmitx_phy), 3 clocks (isfr/iahb/venci), assigned-clocks OK.
+      `BOOT_FDT_FILE` in aml-q96x-rouge.tvb names exactly that DTB. Driver's only
+      -ENODEV site (L707 match-data) cannot fire with this DTB.
+      ⇒ The -19 CANNOT come from a rouge image+DTB pair. Decisive cross-check: wall
+      panel .104 runs the same rouge pair with WORKING HDMI. So .197 is NOT actually
+      running the rouge pair — likely stale fleet DTB/kernel (provisioning reboot left
+      it dark; also provision-rouge.sh picks debs via `ls | head -1` = ALPHABETICALLY
+      OLDEST build if multiple staged — pitfall noted). H2 reduces to: boot board,
+      run scripts/h1-diagnose.sh to confirm what it actually runs, then dpkg -i the
+      Pf800 image+dtb debs + verify extlinux fdt line points at
+      amlogic/meson-gxlx2-s905w-q96x-rouge.dtb, reboot, verify bind.
 - [ ] **H2 — fix the DT** (board dts or rouge dts delta), rebuild DTB only (fast, no full
       kernel), deploy per LIVE-DEPLOY RULE: test via u-boot-loadable /tmp DTB or keep
       .orig backup of the flashed one — never brick the boot path; verify boot landed.
@@ -52,3 +68,4 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   * Rouge DTS hdmi override present & correct: compatible gxlx2 + reg <0 0xda800000 0x10000>. Fleet tree carries the same override in userpatches 0001 with the key comment: plain gxl binding on GXLX2 pokes non-existent APB3 regs → SError bus abort (panic), NOT -19. So the -19 on .197 is neither "correct DTB+kernel" nor "plain gxl binding" — leading hypothesis: **deployed DTB has the gxlx2 compatible but the running kernel predates gxlx2 support** (or hdmi-tx status=disabled). Only the live board can discriminate → `scripts/h1-diagnose.sh` written (read-only battery: live DT node dump, extlinux + DTB sha256 vs /sys/firmware/fdt, dmesg, dpkg kernel list).
   * H1 roadmap premise corrected: vendor DTBs are NOT extractable from emmc_full_backup.img (boot partition keyman-encrypted — per dump-triage skill). Not needed.
   NEXT (blocked on board power): run h1-diagnose.sh on .197 → decide H2 fix (likely: deploy rouge DTB + matching kernel deb, or just the DTB if kernel already supports gxlx2).
+- 2026-12-09 23:3x tick 2 — Board .197 still DARK (no ARP entry, ping 100% loss — needs power-on; nothing we did). H1 closed offline by auditing the ACTUAL rouge debs: all 5 kernel builds carry gxlx2 dw-hdmi (string ×3 in vmlinuz), all rouge DTBs have correct hdmi-tx node (gxlx2 compat, status okay, reg 0xda800000/0x10000, resets+clocks+assigned-clocks complete), BOOT_FDT_FILE correct. Wall panel .104 runs this exact pair with working HDMI ⇒ -19 on .197 means it is NOT running the rouge pair (stale fleet DTB/kernel from the dark provisioning reboot; provision-rouge.sh `ls|head -1` deb-pick pitfall noted). H2 = live confirm + dpkg Pf800 image+dtb + extlinux fdt check. Parser: scratch/hdmi-h1/dtbparse.py (stdlib DTB reader, reusable).
