@@ -15,11 +15,15 @@ connected monitor, correct native mode in the mode list, working console (+ opti
 labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceiling.
 
 ## Checklist
-- [ ] **H1 — diagnose the -19**: is hdmi-tx node disabled/missing in the deployed DTB, or a
+- [ ] **H1 — diagnose the -19** (offline part DONE 2026-12-09 tick 1; live part blocked on board power):
+      is hdmi-tx node disabled/missing in the deployed DTB, or a
       failed dependency (supply/clocks/regmap-range)? Compare live /proc/device-tree vs
       the rouge board DTS (aml-q96x-rouge lineage — this box runs the rouge image, DTB
-      meson-gxl-s905w-x96w-ish). Ground truth: the box's OWN Android DTB in
-      ~/Code/tvbox-extract/emmc_full_backup.img has the vendor hdmi node (reg/irq/supply).
+      meson-gxl-s905w-x96w-ish). ~~Ground truth: the box's OWN Android DTB in
+      ~/Code/tvbox-extract/emmc_full_backup.img~~ — FALSE PREMISE: the dump's boot
+      partition is keyman-encrypted, vendor DTBs are NOT extractable from it
+      (skill amlogic-vendor-emmc-dump-triage). Not needed anyway — see findings below.
+      Run `scripts/h1-diagnose.sh` on the board when it is up (read-only battery).
 - [ ] **H2 — fix the DT** (board dts or rouge dts delta), rebuild DTB only (fast, no full
       kernel), deploy per LIVE-DEPLOY RULE: test via u-boot-loadable /tmp DTB or keep
       .orig backup of the flashed one — never brick the boot path; verify boot landed.
@@ -43,3 +47,8 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 
 ## Worklog (append-only, newest last)
 - 2026-12-09 — Roadmap created; loop set up. First tick = H1.
+- 2026-12-09 22:55 tick 1 — Board .197 DARK (no ARP/ping, never seen by this loop; no change was made by us — box likely powered off). Pivoted to offline H1:
+  * Driver ground truth (rouge 7.2 worktree `meson_dw_hdmi.c`): `amlogic,meson-gxlx2-dw-hdmi` IS in the of_match_table (`meson_dw_hdmi_gxlx2_data`, direct regs + GXL PHY, phy_cntl0_3g=0x33353382). Fleet 6.18 worktree also carries gxlx2 (5 hits). Bind -ENODEV sites: missing match data (L707), failed ioremap/clk/reset/irq gets.
+  * Rouge DTS hdmi override present & correct: compatible gxlx2 + reg <0 0xda800000 0x10000>. Fleet tree carries the same override in userpatches 0001 with the key comment: plain gxl binding on GXLX2 pokes non-existent APB3 regs → SError bus abort (panic), NOT -19. So the -19 on .197 is neither "correct DTB+kernel" nor "plain gxl binding" — leading hypothesis: **deployed DTB has the gxlx2 compatible but the running kernel predates gxlx2 support** (or hdmi-tx status=disabled). Only the live board can discriminate → `scripts/h1-diagnose.sh` written (read-only battery: live DT node dump, extlinux + DTB sha256 vs /sys/firmware/fdt, dmesg, dpkg kernel list).
+  * H1 roadmap premise corrected: vendor DTBs are NOT extractable from emmc_full_backup.img (boot partition keyman-encrypted — per dump-triage skill). Not needed.
+  NEXT (blocked on board power): run h1-diagnose.sh on .197 → decide H2 fix (likely: deploy rouge DTB + matching kernel deb, or just the DTB if kernel already supports gxlx2).
