@@ -128,6 +128,13 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       GXL m∈[106,247]/frac<1024; S805-only 1.65 GHz limit not applied — soc_id
       "Unknown"), consistent with the later acceptances. Treat as transient
       first-EDID-probe artifact; re-watch on next boot.
+      **CORRECTION (tick 25)**: NOT one-shot — recurred at 9746 s (10:23:05) during a
+      udevd-triggered connector re-validation. Harmless either way: CRTC never dropped
+      (still native@55 after), mode remains in card0-HDMI-A-1/modes (#4), labwc picks
+      it fine. Verdict: cosmetic kernel print on re-probe of a `video=` mode while the
+      mode is live (frac=1023 sits exactly on the PLL window boundary — re-probe path
+      evidently re-runs mode_valid against a different clock state); monitor for any
+      boot where the mode is NOT in the list, that would be the real failure signature.
 - [x] **H3b — HDMI audio — VERIFIED 2026-12-10 tick 17**: ELD live at
       `/proc/asound/card0/eld#4`: monitor_name **DELL S3422DWG**, connection HDMI,
       ELD v2 (CEA-861D), SAD0 = 2ch LPCM 32/44.1/48 kHz @16/20/24 bit. Both PCM
@@ -401,3 +408,15 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   H4c user eyeball (screen live at native 3440x1440@55 right now) + H6 posting = the only open
   items.**- **2026-12-10 ~10:50 — HDMI CONFIRMED WORKING at native ultrawide (user visual + board proof).** User sees blinking cursor on the 3440x1440 monitor. Verified: card0-HDMI-A-1 status=connected, EDID 256 bytes read, mode list leads with 3440x1440, fbcon running U:3440x1440p-0 via simpledrm (u-boot handoff). H3 (EDID+native mode) effectively MET. Remaining: H4 = optional labwc desktop on lima (see wall-panel recipe, skill amlogic-tvbox-bringup wayland-lima-desktop), H5 = TMDS ceiling map vs meson_venc fixed PLL (stretch). NOTE: board is boost-disabled (1200MHz) and boots via UART-manual recipe until the u-boot mmc patch lands — keep reboots user-supervised.
 - **2026-12-10 ~10:35 — H4 DESKTOP RUNNING on the ultrawide.** labwc.service (manual-start, recipe from wayland-lima-desktop) on card0, foot terminal; wlr-randr confirms Dell S3422DWG EDID, mode pinned 3440x1440@54.98Hz (EDID-listed, PLL-ceiling exempt; wlroots default had picked 4K60 — pinned down for 1GB RAM). GPU proof: lima devfreq 744MHz active, labwc 0 errors, mem 311/912MB. autostart pins mode + launches foot (foot --term flag bug fixed: --term takes an arg). Awaiting user visual confirm. Remaining: H5 TMDS ceiling map + u-boot mmc patch for unsupervised boots.
+- **2026-12-10 10:3x — tick 25: anomaly recurrence diagnosed — verdict: cosmetic, output never at risk.**
+  Board same boot (2 h 51 m). The "User-defined mode not supported" print appeared a SECOND
+  time (10:23:05 = boot+9746 s), breaking tick-18's one-shot hypothesis. Trigger identified:
+  systemd-udevd cold-plug at the same second (90-alsa-restore.rules sound-card re-validation
+  → DRM connector re-probe). Impact audit: CRTC still enable=1/active=1 at
+  "3440x1440": 55 292540 (mode_changed=0), 3440x1440 still present in card0-HDMI-A-1/modes
+  (#4 of 32), zero HDMI errors. H4b entry corrected with this finding + the real failure
+  signature to watch (mode ABSENT from list, not this print). Also observed: user is
+  physically at the box — labwc.service (root, tty7) started 10:30:25, holds DRM master,
+  RSS 94 MB, CRTC at native while running ⇒ desktop live at 3440x1440@55; H4c eyeball
+  effectively in progress by the user right now. No changes made to the board this tick
+  (read-only diagnostics only, user session untouched).
