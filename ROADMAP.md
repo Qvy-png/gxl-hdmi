@@ -80,17 +80,34 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       IOWR encoding + is REQUIRED before atomic props appear (else 1 prop/obj),
       DRM_MODE_ATOMIC_ALLOW_MODESET=0x0400 (0x0002 is PAGE_FLIP_ASYNC →
       spurious EINVAL), drm_mode_get_property has NO type field on 7.x.
-- [ ] **H4b — native mode at boot (persist)**: rebuild rouge kernel with
-      `CONFIG_DRM_LOAD_EDID_FIRMWARE=y` (currently not set — verified live),
-      deploy image deb, extlinux append `drm.edid_firmware=HDMI-A-1:edid/s3422dwg-57hz.bin
-      video=HDMI-A-1:3440x1440` (EDID patched to make DT#1 PLL-feasible:
-      data/edid-s3422dwg-3440x1440@57.bin, checksum fixed, staged at
-      /lib/firmware/edid/s3422dwg-57hz.bin on the box). UART ttyUSB0 IS wired
-      to rouge-c (memory 2026-12-09) — capture boot, manual-boot recipe ready.
-      Revert = restore extlinux backup. Decide with user if 57Hz native beats
-      60Hz downscaled 4K before spending the rebuild.
-- [ ] **H4c — user eyeball**: confirm picture on screen at 4K (current) and,
-      after H4b, at native 3440x1440@57.
+- [~] **H4b — native mode at boot (persist) — REBUILDED OUT, deployed, boot-verify BLOCKED on user power cycle**:
+      **No kernel rebuild needed.** Source analysis (7.2 worktree): `video=` cmdline
+      modes are injected into probed_modes by `drm_helper_probe_add_cmdline_mode`
+      (drm_probe_helper.c:146) and pass meson `mode_valid` normally → boot-time native
+      mode without CONFIG_DRM_LOAD_EDID_FIRMWARE.
+      CEILING MATH: kernel's own CVT-RB (drm_cvt_mode, 460µs-min-vblank rule,
+      vsync=10 custom-aspect) gives @57=303.46 MHz and @56=297.99 MHz — BOTH exceed
+      the DMT PLL ceiling (m≤247+frac<1024 @od=2 ⇒ 297.6 MHz) ⇒ `MR@57` is
+      physically impossible via video=. **@55 = 292.54 MHz fits.** Verified live via
+      h4-addmode --probe: @55 ACCEPTED, @56 REJECTED (matches math exactly).
+      DEPLOYED: extlinux l0 append += `video=HDMI-A-1:3440x1440MR@55`
+      (backup /root/extlinux.conf.pre-h4b; l0r rescue untouched). sysboot proved the
+      edited extlinux.conf parses + menu shows correctly.
+      BLOCKER: the verify-reboot stranded the board at `=>` — warm-reboot PHY stall
+      (u-boot "Waiting for PHY auto negotiation... TIMEOUT") AND eMMC big-read
+      degradation this session (13/13 ext4load vmlinuz fails, `mmc dev 2` re-init
+      doesn't help; worse than the earlier "retries succeed" regime). No remote
+      channel left → **needs user COLD power cycle (unplug 10 s)**.
+      RESCUE READY: (a) cold boot usually restores both eMMC reads and PHY →
+      autoboot should take the new extlinux; (b) if stranded at `=>` again: TFTP path
+      proven reachable — podman container `rouge-tftp` on fatbird serves Pf800 vmlinuz
+      at 192.168.1.90:6970 (u-boot: setenv ipaddr/serverip/netmask + tftpdstp 6970 +
+      tftpboot kernel; DTB still loads from eMMC — small reads always OK; booti no-initrd
+      with video= in bootargs). (c) revert = restore extlinux backup.
+      NOTE for user: 55Hz native vs 60Hz downscaled-4K is a taste call — one-line
+      extlinux edit reverts either way; H4c eyeball covers both.
+- [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
+      after H4b boot-verifies, at native 3440x1440@55.
 - [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
 - [ ] **H6 — report + upstream delta**: findings as a clean DT/driver note; posting = user
       decision only.
@@ -119,3 +136,20 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 - **2026-12-09 ~23:55 — BOARD RECOVERED via UART (manual session, not a tick).** Root causes of the dark spell: (1) cpu-boost 1632 MHz hard-hangs this chip ~1 s after login (hrtimer WARNING CPU#3) — FIXED: /cpu-boost status=disabled in both on-disk DTBs (.bak kept), board now SCP-safe 1200 MHz; (2) eMMC flaky big-reads at u-boot (`mmc fail to send stop cmd`) strand the autoboot — manual ext4load retries succeed; recipe in skill amlogic-tvbox-bringup §Console+manual-boot. **Current live state: kernel 7.2.15-edge, card0-HDMI-A-1 BOUND, 0 bind failures — the -19 bug is already dead thanks to the Pf800 DTBs.** Booted WITHOUT initrd via booti (root=mmcblk1p1 direct). CAUTION for ticks: any cold start may strand the board at `=>` again (flaky eMMC) — avoid cycling power unless the user is at the box with UART; if stranded, the manual-boot recipe applies (console=ttyAML0!). Next real step = H3: EDID read + native mode list on the bound connector.
 - **2026-12-10 01:18 — tick 4: H3 COMPLETE.** Board live (uptime 13 min, kernel 7.2.15-edge, hdmi-tx bound at da800000 — DW HDMI v2.01a detected). EDID 256 B valid checksums → DELL S3422DWG 34" ultrawide (800x330mm, V48-120Hz, max-pclk 600MHz). Built scripts/modedump.py (raw DRM ioctl ctypes dump — box has no gcc/libdrm-dev): 28 modes, top 3840x2160@60 @ **594 MHz TMDS**, and debugfs state proves the **fbcon console is ACTIVE on HDMI at 3840x2160@60** — GXLX2 quirk path drives the 2×297 bucket for real, no mode-set needed. Two findings: (a) no PREFERRED mode flag → EDID's first detailed timing unusable by the kernel parser; (b) **3440x1440 native is absent from the EDID** (exhaustive byte-search of pclk/hactive encodings) — monitor presents a 16:9 profile on this input, so "correct native mode" is a monitor-settings question (check OSD for HDMI EDID version/profile), not a driver gap. H4 shrinks to: optional CVT 3440x1440 modeadd + user visual confirmation. NEXT: ask user to confirm picture on screen; then H4 modeadd experiment or H5 labwc smoke.
 - **2026-12-10 02:2x — tick 5: H4 validation DONE.** Built scripts/h4-addmode.py (raw DRM atomic, ctypes — after 4 struct/ioctl corrections verified against 7.2 uapi headers). Control TEST_ONLY (current 4K@60) ACCEPTED ⇒ harness sound. 3440x1440@60 CVT-RB REJECTED; read meson_vclk.c: DMT-path GXL PLL ceiling ≈297.6 MHz (m≤247) ⇒ native@60 physically impossible. Corrected H3: EDID DOES contain 3440x1440@60 (DT#1 @319.75 MHz) — kernel prunes it CLOCK_RANGE (saw it live via drm.debug=0x1f). 50/55/56/57 Hz all ACCEPTED (TEST_ONLY); real @57 commit accepted kernel-side but reverts on fd close (fbdev restore) and FBIOPUT can't mode-set ⇒ persistence needs boot-time EDID override ⇒ new H4b (kernel rebuild with DRM_LOAD_EDID_FIRMWARE=y — config gap verified live). Patched EDID artifact ready: data/edid-s3422dwg-3440x1440@57.bin (DT#1 rewritten to 296.55 MHz, checksum fixed) + staged on box /lib/firmware/edid/s3422dwg-57hz.bin. Board left at 4K@60, healthy (uptime >2h). NEXT: user decision on 57Hz-native vs downscaled-4K → H4b rebuild or straight H5 labwc; H4c eyeball still open.
+- **2026-12-10 03:3x — tick 6: H4b rebuilt-out + deployed; boot-verify BLOCKED (needs power cycle).**
+  Found the `video=` boot-param path replaces the whole kernel-rebuild plan: cmdline modes are
+  injected into probed_modes (drm_helper_probe_add_cmdline_mode) and pass meson mode_valid —
+  no CONFIG_DRM_LOAD_EDID_FIRMWARE needed. Ported kernel CVT-RB math: @57=303.5/@56=298.0 MHz
+  both exceed the 297.6 MHz DMT PLL ceiling (460us vblank rule makes 57 via video= impossible —
+  corrects tick-5's 57Hz plan which used a hand-built vtotal=1444 timing); **@55=292.54 MHz fits**
+  — TEST_ONLY on live board: @55 ACCEPTED, @56 REJECTED. Deployed `video=HDMI-A-1:3440x1440MR@55`
+  to extlinux l0 (backup /root/extlinux.conf.pre-h4b; sysboot confirmed the file parses + menu ok).
+  Verify-reboot stranded the board at `=>`: BOTH recovery channels degraded this session —
+  (1) warm-reboot PHY stall now hits u-boot too ("Waiting for PHY auto negotiation... TIMEOUT" —
+  no TFTP/dhcp possible), (2) eMMC big-read flake worsened: 13/13 ext4load vmlinuz failures,
+  `mmc dev 2` re-init no help (earlier regime was "retries succeed"). Board powered, at u-boot
+  prompt, UART ttyUSB0 confirmed working (echo-verified driver: scratch/uboot-drive.py).
+  Built standing TFTP rescue: podman `rouge-tftp` (dnsmasq) on fatbird udp :6970 serving Pf800
+  vmlinuz (extracted from deb; LAN-verified). NEXT: user cold power-cycles rouge-c ->
+  check ssh (extlinux path w/ video=) -> verify fbcon 3440x1440@55 + H4c eyeball; if stranded
+  again, UART+TFTP boot (recipe in H4b entry).
