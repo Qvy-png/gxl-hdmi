@@ -143,7 +143,7 @@ with the now-parameterised constant):
 
 | resolution | max refresh (CVT-RB) | pclk (MHz) | binding constraint | status |
 |---|---:|---:|---|---|
-| **3440x1440** (native) | **108** | 589.198 | PLL (594 cap) — @109 would exceed | computed; only @60 live-proven (T3) |
+| **3440x1440** (native) | **108** | 589.198 | PLL (594 cap) — @109 would exceed | computed via RB path; @75 std-CVT live-proven (tick 39, user desktop) |
 | 3440x1440@60 | — | 311.962 RB / 319.75 EDID-DT#1 | — | **LIVE-PROVEN T3** (TEST_ONLY + 20 s real commit) |
 | 2560x1440 | 120 | 497.530 | monitor V-max (PLL no longer binds) | computed |
 | 2560x1080 | 120 | 373.113 | monitor V-max | computed |
@@ -165,6 +165,38 @@ TEST_ONLY/commit session (plus eyeball) before being promised. The
 previously-queued QHD@73 / 21:9FHD@96 confirmations are now moot (both <340
 and far below the new ceiling) — superseded by higher-value >340 MHz probes
 when the box is DRM-master-free.
+**UPDATE (tick 39): this caveat is now CLOSED empirically** — see §3e.
+
+### 3e. Std-CVT (wlroots --custom-mode) edge pinned: 82 Hz — and >340 MHz DMT band PROVEN live
+
+Two findings from the post-patch ultrawide bisect on the user's live desktop
+(wlr-randr --custom-mode, std CVT — NOT the RB path §3d sweeps):
+
+1. **The >340 MHz DMT band works end-to-end.** The desktop currently RUNS
+   `3440x1440@75` = **532.750 MHz** pixel clock (debugfs CRTC:
+   `"3440x1440": 75 532750 3440 3704 4080 4720 / 1440 1443 1453 1506`),
+   kernel-accepted, wlroots-applied, held across the user's active session.
+   This settles the §3d scrambling caveat on the driver side: the DMT path
+   above 340 MHz commits cleanly on this PHY (monitor sync implied by the
+   session persisting; formal eyeball = user-side).
+2. **Exact validator edge = 82 Hz (std-CVT path).** Source audit:
+   `meson_venc_hdmi_supported_mode` (7.2 tree, L865) has NO clock gate at all
+   — only hdisplay∈[400,3840], vdisplay∈[480,2160], no-interlace/3D flags.
+   The sole clock gate post-patch is the vclk PLL: pixel ≤ VCO_max/10 =
+   24×(247+1023/1024)/10 = **595.198 MHz**. `scripts/cvt-env/std_edge.c`
+   (verbatim kernel drm_cvt_mode, reduced=0): **82 Hz = 586.864 MHz PLL-OK
+   (m=244, inside [106,247]); 83 Hz = 596.385 MHz PLL-OVER**. Consistent with
+   every live observation: 75 ACCEPTED (532.85), 90 REJECTED (649.4),
+   100/108 REJECTED via wlroots (std-CVT 108 ≈ 760 MHz — explains why §3d's
+   RB-path 108 Hz ≠ achievable through --custom-mode; via `video=` MR@108
+   = 589.198 MHz it remains math-valid).
+
+Corrected reading of the 15:40 note ("edge 75–90 ≈ 380–400 MHz band"): the
+band was mis-estimated because RB clocks were assumed; the true acceptance
+band is 533–587 MHz. Monitor-side gates (V-max 120 Hz, H 29–200 kHz) do not
+bind anywhere near the PLL edge (82 Hz → 123.9 kHz hfreq).
+Live confirmation of 82-accept/83-reject queued for a master-free window
+(user's labwc holds DRM master; switching his display unsupervised is off-limits).
 
 ## 4. Persistence: `video=` cmdline, not EDID override
 
