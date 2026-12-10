@@ -114,6 +114,15 @@ depends on the DW-HDMI regmap-range fix; the rouge tree carries both. Everything
 confirmation that the quirk path holds 594 MHz real-world output on a generic
 S905W/GXLX2 TV box. (Posting = user decision.)
 
+## 7. HDMI audio (tick 17)
+
+The AIU + dw-hdmi-i2s path is fully functional on GXLX2 with the rouge DTB:
+ELD is delivered to ALSA (`/proc/asound/card0/eld#4`): monitor_name
+"DELL S3422DWG", connection_type HDMI, ELD v2 (CEA-861D), one SAD =
+2ch LPCM @ 32/44.1/48 kHz, 16/20/24 bit. Both dai-link PCM devices accept
+`aplay` streams (rc=0, no dmesg errors). The ALSA card name "P230-Q200" is a
+cosmetic leftover of `sound/model` in the rouge DTS, not an EDID artifact.
+
 ## Artifacts
 - `data/edid-s3422dwg.bin` — raw EDID
 - `data/h3-kernel-modes.txt` — 28-mode DRM dump
