@@ -127,6 +127,12 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       GXL m∈[106,247]/frac<1024; S805-only 1.65 GHz limit not applied — soc_id
       "Unknown"), consistent with the later acceptances. Treat as transient
       first-EDID-probe artifact; re-watch on next boot.
+- [x] **H3b — HDMI audio — VERIFIED 2026-12-10 tick 17**: ELD live at
+      `/proc/asound/card0/eld#4`: monitor_name **DELL S3422DWG**, connection HDMI,
+      ELD v2 (CEA-861D), SAD0 = 2ch LPCM 32/44.1/48 kHz @16/20/24 bit. Both PCM
+      devices (fe.dai-link-0/1) accept `aplay` streams, rc=0, zero dmesg audio
+      errors. Card name "P230-Q200" is a cosmetic DTB leftover (`/proc/device-tree/sound/model`).
+      S3422DWG has no speakers (headphone out only) — audibility is a user-side check.
 - [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
       after H4b boot-verifies, at native 3440x1440@55.
 - [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
@@ -287,3 +293,12 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   no longer needed this cycle. NEXT: H4c user eyeball (is the S3422DWG actually showing
   the picture at native 55 Hz — kernel state proves output timing, not sync lock);
   then H5 labwc smoke; re-watch the 58.8 s message on next boot.
+- **2026-12-10 08:2x — tick 17: native mode STABLE @36 min + HDMI audio verified (H3b).**
+  Re-watch: CRTC still `"3440x1440": 55 292540 3440 3488 3520 3600 / 1440 1443 1453 1478`,
+  DPMS On, fb0 U:3440x1440p, zero error signatures, 48 °C. (58.8 s anomaly re-watch is
+  boot-gated — this is the same boot tick 16 saw; ring buffer flushed by the tick-16
+  drm.debug flood.) New: **HDMI audio path works** — ELD at /proc/asound/card0/eld#4
+  carries monitor_name DELL S3422DWG + SAD 2ch LPCM 32/44.1/48k@16/20/24; both dai-link
+  PCM devices accept aplay streams rc=0, no dmesg errors. Card name "P230-Q200" = cosmetic
+  DTB sound/model leftover. NEXT: H4c user eyeball (picture at native 55 Hz + optionally
+  monitor headphone-out audio); then H5 labwc smoke or close-out.
