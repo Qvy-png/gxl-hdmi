@@ -302,3 +302,19 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   PCM devices accept aplay streams rc=0, no dmesg errors. Card name "P230-Q200" = cosmetic
   DTB sound/model leftover. NEXT: H4c user eyeball (picture at native 55 Hz + optionally
   monitor headphone-out audio); then H5 labwc smoke or close-out.
+- **2026-12-10 08:5x — tick 18: 1 h 11 min stability audit + full boot-log audit via persistent
+  journal** (journalctl survives the dmesg ring flush that hid the boot lines from tick 17).
+  Results: (a) native mode HOLDS — CRTC enable=1/active=1, connector connected, mode list #1 =
+  3440x1440, fb0 3440x1440, SoC 48 °C, zero error signatures in 75 min. (b) **58.8 s anomaly
+  re-watch CLOSED: exactly ONE occurrence in the whole journal** (07:41:37 = boot 07:40:38 + 59 s
+  — the tick-16 event; boot-time lines carry the pre-time-sync clock 02:59:05, which explains
+  the two-cluster timestamps). No recurrence ⇒ transient first-EDID-probe artifact confirmed.
+  (c) drm.debug already 0 (flood self-limited). (d) Boot-log triage of remaining noise:
+  `scpi-cpufreq registering cpufreq failed -19` + per-cpu "failed to add opps" = BY DESIGN
+  (cpu-boost patch deletes scpi_dvfs from cpu nodes; board runs SCP-safe 1200 fixed);
+  `meson_gpio_cd_irqt request_irq -EINVAL` + genirq trigger-mode-3 fail on irq 20 = benign SD
+  card-detect GPIO quirk of this DTB; `lima _opp_set_regulators: no regulator (mali)` = benign
+  (no mali regulator node; GPU probes fine). (e) **lima bound: GP+PP0+PP1 (Mali-450 MP2) +
+  renderD128 present ⇒ H5 labwc prerequisites on the display/GPU side are satisfied.**
+  NEXT: H4c user eyeball (only remaining gate to "done"); H5 labwc smoke is ready to run on
+  request; loop otherwise power-event-gated.
