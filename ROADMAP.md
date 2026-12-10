@@ -56,11 +56,41 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       (byte-searched all plausible pclk/hactive encodings — the monitor presents a
       16:9 EDID profile on this input; likely a monitor-side HDMI EDID profile quirk,
       not a driver bug). Artifacts: data/edid-s3422dwg.bin, data/h3-kernel-modes.txt.
-- [ ] **H4 — mode validation**: 594 MHz already proven live (see H3). Remaining:
-      try 3440x1440@60 CVT-RB mode via DRM MODE_ADD_MODE + probe (needs ctypes ioctl
-      ext of modedump.py), and confirm with the user that the picture is actually on
-      screen (state says active; user eyeball = final proof). Record meson_venc PLL
-      accepts/rejects.
+- [x] **H4 — mode validation — DONE 2026-12-10 tick 5** (validation half):
+      scripts/h4-addmode.py = raw DRM atomic via ctypes (no libdrm/gcc on box).
+      Control TEST_ONLY with current 3840x2160@60 → ACCEPTED (harness proven).
+      3440x1440@60 CVT-RB (311.96 MHz) → **REJECTED CLOCK_RANGE**. Root cause
+      read from meson_vclk.c (7.2 tree): non-VIC modes go through the DMT path
+      `meson_vclk_dmt_supported_freq` → PLL = pixel×10×od, od∈{2,4,8,16},
+      GXL validate m∈[106,247] → **pixel-clock ceiling ≈ 297.6 MHz** — native
+      @60 is physically impossible on this HDMI PLL (needs ≥311.96).
+      FINDING (corrects H3): the EDID DOES carry 3440x1440@60 as detailed
+      timing #1 (319.75 MHz, 3440 3488 3520 3600 / 1440 1443 1453 1481) —
+      tick-4 "absent" was my parser bug; the kernel PRUNES it (CLOCK_RANGE,
+      visible via `echo 0x1f > /sys/module/drm/parameters/debug`).
+      ACCEPTED native refreshes (TEST_ONLY + one real commit): 50/55/56/57 Hz;
+      57.0 @ 296.546 MHz is the practical max. Real commit at 3440x1440@57 was
+      kernel-ACCEPTED (no eyeball — monitor sync unverified), then reverted on
+      fd close (drm_client_dev_restore
+      re-applies fbdev's 4K state) — runtime atomic cannot persist and
+      FBIOPUT can't change modes (helper rejects). Persistence needs the
+      EDID-override-at-boot path → **H4b**.
+      ctypes traps (all cost a cycle): no MODE_ADD_MODE ioctl exists on this
+      kernel (blob+atomic is the only user-mode path), SET_CLIENT_CAP needs
+      IOWR encoding + is REQUIRED before atomic props appear (else 1 prop/obj),
+      DRM_MODE_ATOMIC_ALLOW_MODESET=0x0400 (0x0002 is PAGE_FLIP_ASYNC →
+      spurious EINVAL), drm_mode_get_property has NO type field on 7.x.
+- [ ] **H4b — native mode at boot (persist)**: rebuild rouge kernel with
+      `CONFIG_DRM_LOAD_EDID_FIRMWARE=y` (currently not set — verified live),
+      deploy image deb, extlinux append `drm.edid_firmware=HDMI-A-1:edid/s3422dwg-57hz.bin
+      video=HDMI-A-1:3440x1440` (EDID patched to make DT#1 PLL-feasible:
+      data/edid-s3422dwg-3440x1440@57.bin, checksum fixed, staged at
+      /lib/firmware/edid/s3422dwg-57hz.bin on the box). UART ttyUSB0 IS wired
+      to rouge-c (memory 2026-12-09) — capture boot, manual-boot recipe ready.
+      Revert = restore extlinux backup. Decide with user if 57Hz native beats
+      60Hz downscaled 4K before spending the rebuild.
+- [ ] **H4c — user eyeball**: confirm picture on screen at 4K (current) and,
+      after H4b, at native 3440x1440@57.
 - [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
 - [ ] **H6 — report + upstream delta**: findings as a clean DT/driver note; posting = user
       decision only.
@@ -88,3 +118,4 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 ## Worklog
 - **2026-12-09 ~23:55 — BOARD RECOVERED via UART (manual session, not a tick).** Root causes of the dark spell: (1) cpu-boost 1632 MHz hard-hangs this chip ~1 s after login (hrtimer WARNING CPU#3) — FIXED: /cpu-boost status=disabled in both on-disk DTBs (.bak kept), board now SCP-safe 1200 MHz; (2) eMMC flaky big-reads at u-boot (`mmc fail to send stop cmd`) strand the autoboot — manual ext4load retries succeed; recipe in skill amlogic-tvbox-bringup §Console+manual-boot. **Current live state: kernel 7.2.15-edge, card0-HDMI-A-1 BOUND, 0 bind failures — the -19 bug is already dead thanks to the Pf800 DTBs.** Booted WITHOUT initrd via booti (root=mmcblk1p1 direct). CAUTION for ticks: any cold start may strand the board at `=>` again (flaky eMMC) — avoid cycling power unless the user is at the box with UART; if stranded, the manual-boot recipe applies (console=ttyAML0!). Next real step = H3: EDID read + native mode list on the bound connector.
 - **2026-12-10 01:18 — tick 4: H3 COMPLETE.** Board live (uptime 13 min, kernel 7.2.15-edge, hdmi-tx bound at da800000 — DW HDMI v2.01a detected). EDID 256 B valid checksums → DELL S3422DWG 34" ultrawide (800x330mm, V48-120Hz, max-pclk 600MHz). Built scripts/modedump.py (raw DRM ioctl ctypes dump — box has no gcc/libdrm-dev): 28 modes, top 3840x2160@60 @ **594 MHz TMDS**, and debugfs state proves the **fbcon console is ACTIVE on HDMI at 3840x2160@60** — GXLX2 quirk path drives the 2×297 bucket for real, no mode-set needed. Two findings: (a) no PREFERRED mode flag → EDID's first detailed timing unusable by the kernel parser; (b) **3440x1440 native is absent from the EDID** (exhaustive byte-search of pclk/hactive encodings) — monitor presents a 16:9 profile on this input, so "correct native mode" is a monitor-settings question (check OSD for HDMI EDID version/profile), not a driver gap. H4 shrinks to: optional CVT 3440x1440 modeadd + user visual confirmation. NEXT: ask user to confirm picture on screen; then H4 modeadd experiment or H5 labwc smoke.
+- **2026-12-10 02:2x — tick 5: H4 validation DONE.** Built scripts/h4-addmode.py (raw DRM atomic, ctypes — after 4 struct/ioctl corrections verified against 7.2 uapi headers). Control TEST_ONLY (current 4K@60) ACCEPTED ⇒ harness sound. 3440x1440@60 CVT-RB REJECTED; read meson_vclk.c: DMT-path GXL PLL ceiling ≈297.6 MHz (m≤247) ⇒ native@60 physically impossible. Corrected H3: EDID DOES contain 3440x1440@60 (DT#1 @319.75 MHz) — kernel prunes it CLOCK_RANGE (saw it live via drm.debug=0x1f). 50/55/56/57 Hz all ACCEPTED (TEST_ONLY); real @57 commit accepted kernel-side but reverts on fd close (fbdev restore) and FBIOPUT can't mode-set ⇒ persistence needs boot-time EDID override ⇒ new H4b (kernel rebuild with DRM_LOAD_EDID_FIRMWARE=y — config gap verified live). Patched EDID artifact ready: data/edid-s3422dwg-3440x1440@57.bin (DT#1 rewritten to 296.55 MHz, checksum fixed) + staged on box /lib/firmware/edid/s3422dwg-57hz.bin. Board left at 4K@60, healthy (uptime >2h). NEXT: user decision on 57Hz-native vs downscaled-4K → H4b rebuild or straight H5 labwc; H4c eyeball still open.
