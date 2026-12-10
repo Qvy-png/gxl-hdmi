@@ -117,8 +117,10 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 - [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
       after H4b boot-verifies, at native 3440x1440@55.
 - [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
-- [ ] **H6 — report + upstream delta**: findings as a clean DT/driver note; posting = user
-      decision only.
+- [~] **H6 — report + upstream delta — DRAFTED 2026-12-10 tick 10** as docs/findings.md
+      (§1 -19 root cause = stale pair, §2 594 MHz quirk proof, §3 PLL ceiling math,
+      §4 video= persistence, §5 EDID parser caution, §6 upstream context: no delta
+      beyond real-world confirmation of the RFC's approach). Posting = user decision only.
 
 ## Hard safety rules
 - DTB changes: ALWAYS back up the deployed blob first, verify the new one boots via a
@@ -200,3 +202,13 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 |  uart-rescue booti) to confirm 3440x1440MR@55 actually took vs silently falling back to 4K@60.
 |  NEXT: unchanged — needs user COLD power-on of rouge-c. Then: ssh -> h4b-verify.sh -> H4c
 |  eyeball; if stranded at `=>` -> uart-rescue.py.
+- **2026-12-10 05:2x — tick 10: board STILL DARK (powered off, 3rd tick).** ssh no-route,
+  ARP incomplete, both UARTs (ttyUSB0/1) silent to echo-verified CR — same no-power
+  signature as ticks 8/9. Nothing remotely actionable; H4b boot-verify still awaits user
+  cold power-on. Offline step: **H6 drafted** — docs/findings.md consolidates all loop
+  findings into a clean report (-19 root cause = stale image/DTB pair, not driver gap;
+  quirk path proven at real 594 MHz 4K@60 output; DMT PLL ceiling ≈297.6 MHz math +
+  live-verified accept/reject boundary; video= cmdline persistence path; EDID parser
+  caution; upstream RFC context — no code delta needed from this box).
+  NEXT: unchanged — user powers on rouge-c -> ssh -> scripts/h4b-verify.sh -> H4c eyeball;
+  if stranded at `=>` -> scripts/uart-rescue.py; H5 labwc smoke after.
