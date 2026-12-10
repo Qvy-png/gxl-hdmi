@@ -271,6 +271,16 @@ wayland-lima-desktop PAMName/tty7/chvt pattern):
   (0.4.1 syntax: rate inside `--mode`, no `--rate` flag). Persisted in
   `~/.config/labwc/autostart`, which also disables the phantom `Unknown-1`
   connector (unnamed DRM conn advertising 720x576 PAL).
+  **Root cause found (tick 43):** the phantom is NOT a meson output — it is a
+  second DRM card (`card1`) created by `simpledrm` binding the u-boot
+  handoff framebuffer (`3fe5b000.framebuffer`, 720x576 default mode). On this
+  boot simpledrm initialized at 13.9 s, a full 10 s AFTER meson-drm already
+  owns the display — pure redundancy. Runtime fix proven:
+  `echo 3fe5b000.framebuffer > /sys/bus/platform/drivers/simple-framebuffer/unbind`
+  removes card1/fb1 cleanly, card0 untouched, CMA unchanged (handoff buffer
+  lives in normal memory). Persistent option (not applied — user opt-in):
+  `modprobe.d` blacklist `simpledrm` on rouge images, since meson-drm binds
+  long before udev would ever need the handoff.
 - Teardown is clean: stopping the unit reaps labwc and fbcon returns at native
   3440x1440@55. `ExecStopPost` pkill lines carry the `-` prefix — pkill exits 1
   when labwc already exited cleanly, which otherwise marks the unit `failed`.
