@@ -89,6 +89,34 @@ inside the envelope — live TEST_ONLY ACCEPTED (tick 21), so it is a drop-in
 Kernel regenerates the CVT-RB timing from the `MR` tag itself, so these strings
 produce exactly the pclk in the §3a table — no custom-timing args needed.
 
+### 3c. Full ceiling map — max CVT-RB refresh per resolution (H5 stretch, CLOSED offline)
+
+`scripts/cvt-env/ceiling_sweep.c` scans integer refreshes 40–200 Hz per
+resolution and keeps the highest whose kernel CVT-RB timing fits BOTH the
+297.6 MHz DMT PLL ceiling and the monitor range (V 48–120 Hz, H 29–200 kHz).
+Cross-validation: the two live TEST_ONLY anchors reproduce exactly
+(3440x1440 → 55 @ 292.540 MHz = ACCEPTED; 1920x1080 → 120 @ 285.322 MHz =
+ACCEPTED; @56 = 297.988 REJECTED sits just past the sweep's cutoff).
+
+| resolution | max refresh | pclk (MHz) | real vrefresh | `video=` string |
+|---|---:|---:|---:|---|
+| **3440x1440** (native) | **55** | 292.540 | 54.98 Hz | `video=HDMI-A-1:3440x1440MR@55` (deployed) |
+| 2560x1440 | 73 | 295.877 | 72.96 Hz | `video=HDMI-A-1:2560x1440MR@73` |
+| 2560x1080 (21:9 FHD) | 96 | 295.042 | 95.99 Hz | `video=HDMI-A-1:2560x1080MR@96` |
+| 1920x1080 | 120 | 285.322 | 119.91 Hz | `video=HDMI-A-1:1920x1080MR@120` |
+| 1680x1050 | 120 | 245.398 | 119.94 Hz | `video=HDMI-A-1:1680x1050MR@120` |
+| 1440x1440 (pivot) | 120 | 292.665 | 119.94 Hz | `video=HDMI-A-1:1440x1440MR@120` |
+| 1280x1024 | 120 | 187.304 | 119.99 Hz | `video=HDMI-A-1:1280x1024MR@120` |
+| 1280x720 | 120 | 131.687 | 119.85 Hz | `video=HDMI-A-1:1280x720MR@120` |
+
+Reading: the ceiling only binds at ≥1440p-wide modes — everything ≤ FHD/1440²
+saturates at the monitor's 120 Hz V-max instead. The native panel is the worst
+case (55 Hz) because its 3440-px line eats the whole PLL budget at od=2.
+4K@60/50 stay available ONLY via their VIC clock-table entries (§2).
+Live TEST_ONLY confirmation of the new rows (QHD@73, 2560x1080@96) is deferred
+— the user's labwc session holds DRM master; the math + two exact anchor
+matches make the map trustworthy without board risk.
+
 ## 4. Persistence: `video=` cmdline, not EDID override
 
 `CONFIG_DRM_LOAD_EDID_FIRMWARE` is not set in the fleet kernel, but no rebuild is
