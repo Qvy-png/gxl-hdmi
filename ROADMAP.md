@@ -40,9 +40,10 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       run scripts/h1-diagnose.sh to confirm what it actually runs, then dpkg -i the
       Pf800 image+dtb debs + verify extlinux fdt line points at
       amlogic/meson-gxlx2-s905w-q96x-rouge.dtb, reboot, verify bind.
-- [ ] **H2 — fix the DT** (board dts or rouge dts delta), rebuild DTB only (fast, no full
-      kernel), deploy per LIVE-DEPLOY RULE: test via u-boot-loadable /tmp DTB or keep
-      .orig backup of the flashed one — never brick the boot path; verify boot landed.
+- [x] **H2 — fix the DT — CLOSED 2026-12-10 tick 23 (superseded, no DT work was needed):**
+      the -19 was a stale image/DTB pair (H1 finding); deploying the rouge Pf800 pair
+      fixed it — live proof since the 2026-12-09 recovery boot: hdmi-tx bound at
+      da800000, 0 bind failures, EDID + native mode + audio all verified (H3/H3b/H4b).
 - [x] **H3 — EDID + modes — DONE 2026-12-10 tick 4** (board live, uptime 13min):
       EDID read via `/sys/class/drm/card0-HDMI-A-1/edid` — 256 B, both block checksums
       valid. Monitor: **DELL S3422DWG** (34" ultrawide, serial 7LNYS63, EDID 1.3 + CEA
@@ -382,3 +383,14 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
     verifiable is DONE and holding; the only open item is H4c — user eyeball of the S3422DWG
     at native 3440x1440@55 (console) and optionally `systemctl start labwc-smoke` for the
     desktop view. H6 posting also awaits user decision.**
+|- **2026-12-10 10:0x — tick 23: eyeball-safety check + H2 housekeeping.** Board same boot,
+|  2 h 25 min: CRTC enable=1/active=1 native 3440x1440@55, fb0 U:3440x1440p-0, DPMS **On**,
+|  fb0 state=0 (not blanked), and `consoleblank=0` is already the boot default on this image
+|  ⇒ the screen is live right now — the pending H4c eyeball cannot be foiled by a blanked
+|  monitor (checked proactively since the box runs headless-until-confirmed). setterm
+|  --store attempt was moot ($TERM unset over ssh; nothing to persist — kernel param already 0).
+|  Closed stale checklist item H2 (superseded: -19 was the stale image/DTB pair; Pf800 pair
+|  boots with hdmi-tx bound, 0 bind failures — proven since the recovery boot).
+|  **Loop state: ALL remote-verifiable work DONE (H1-H6, H3b, H4b, H4c-except-eyeball, H5).
+|  Only open items: H4c user eyeball (screen is live at native@55 whenever he looks at it;
+|  optional `systemctl start labwc-smoke` for desktop) and H6 posting (user decision).**
