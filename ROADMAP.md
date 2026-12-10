@@ -103,10 +103,15 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       proven reachable — podman container `rouge-tftp` on fatbird serves Pf800 vmlinuz
       at 192.168.1.90:6970 (u-boot: setenv ipaddr/serverip/netmask + tftpdstp 6970 +
       tftpboot kernel; DTB still loads from eMMC — small reads always OK; booti no-initrd
-      with video= in bootargs). (b2) NEW tick-7: if PHY stall ALSO kills TFTP, run
+      with video= in bootargs).      (b2) NEW tick-7: if PHY stall ALSO kills TFTP, run
       scripts/uart-rescue.py — raw mmc read chunked+crc32-verified load of vmlinuz from
       the degraded eMMC, booti with video= (validated ext4 walk: inode 130214, extents
-      in data/vmlinuz-extents.json). (c) revert = restore extlinux backup.
+      in data/vmlinuz-extents.json). TICK-8 FIX: the script's crc32 result regex could
+      NEVER match (drain() ends at `=> ` which comes AFTER the crc value) — every chunk
+      would have failed after 6 retries. Parser now reads the last 8-hex token on the
+      CRC32 line; unit-validated on 3 u-boot output variants + extents math re-checked
+      against host vmlinuz (19 chunks, 39,066,112 B). Script is now trustworthy for the
+      first live run. (c) revert = restore extlinux backup.
       NOTE for user: 55Hz native vs 60Hz downscaled-4K is a taste call — one-line
       extlinux edit reverts either way; H4c eyeball covers both.
 - [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
@@ -173,3 +178,14 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   vmlinuz (extracted from deb; LAN-verified). NEXT: user cold power-cycles rouge-c ->
   check ssh (extlinux path w/ video=) -> verify fbcon 3440x1440@55 + H4c eyeball; if stranded
   again, UART+TFTP boot (recipe in H4b entry).
+- **2026-12-10 04:4x — tick 8: board fully DARK (powered off, not stranded).** ssh no-route, ARP
+  incomplete, AND both UART ports (ttyUSB0/1) silent to echo-verified CR — a board at `=>` would
+  echo; silence = no power. Nothing remotely actionable; H4b boot-verify still awaits user cold
+  power-on. Offline hardening: static review of scripts/uart-rescue.py found a FATAL bug — the
+  crc32 result regex `=>\s*([0-9a-f]{8})` can never match because drain() returns at the prompt
+  which u-boot prints AFTER the CRC value; every chunk would burn 6 retries then abort the rescue.
+  Fixed: parse last 8-hex token on the line containing "CRC32" (tolerant of `-->`/`==>`/`=`
+  separator variants), unit-tested on 3 formats incl. negative case. Re-validated extents json vs
+  host vmlinuz: size 39,066,112 exact, 19 x 2 MiB chunks, first-chunk crc computed fine.
+  NEXT: on power-on -> ssh check (extlinux video= path); if stranded at `=>` -> uart-rescue.py
+  (now crc-sound); H4c eyeball after either boot path lands.

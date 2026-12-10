@@ -140,8 +140,16 @@ def load_verified(u, host_bytes, exts, retries=6):
                 if "blocks read: OK" not in out:
                     time.sleep(0.5); continue
                 out = u.cmd(f"crc32 {hex(mem)} {hex(cnt * BS)}")
-                m = re.search(r"=>\s*([0-9a-f]{8})", out)
-                if m and int(m.group(1), 16) == want:
+                # u-boot prints "CRC32 for AAAAAAAA --> BBBBBBBB : cccccccc" BEFORE the
+                # prompt, and drain() ends at "=> ", so parse the CRC32 line itself:
+                # take the LAST 8-hex token on it (the two address tokens come first).
+                got = None
+                for line in out.replace("\r", "").split("\n"):
+                    if "CRC32" in line:
+                        toks = re.findall(r"\b[0-9a-f]{8}\b", line)
+                        if toks:
+                            got = int(toks[-1], 16)
+                if got is not None and got == want:
                     break
                 time.sleep(0.5)
             else:
