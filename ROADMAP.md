@@ -420,3 +420,4 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   RSS 94 MB, CRTC at native while running ⇒ desktop live at 3440x1440@55; H4c eyeball
   effectively in progress by the user right now. No changes made to the board this tick
   (read-only diagnostics only, user session untouched).
+- **2026-12-10 ~10:40 — H4 USER-CONFIRMED: desktop works.** "Terminal on a full-screen window, mouse drags it around, very smooth." Full HDMI chain proven end-to-end with human eyes: EDID → native 3440x1440 → lima GPU compositing → input (mouse). HDMI subject core goal COMPLETE. Open follow-ups: boot-time enable decision (user), H5 TMDS ceiling map, u-boot mmc patch for unsupervised reboots.
