@@ -372,3 +372,13 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   findings.md §3a(c)/§3b updated: every `video=` option in the user's taste-call menu is
   now live-validated (only monitor-sync eyeball remains, H4c). No real commit made —
   board left untouched at native@55. NEXT: H4c user eyeball; loop otherwise done.
+  - **2026-12-10 09:5x — tick 22: 2 h 12 min long-run stability audit — PASS.** Same boot;
+    CRTC `"3440x1440": 55 292540 3440 3488 3520 3600 / 1440 1443 1453 1478` enable=1/active=1,
+    fb0 U:3440x1440p, SoC 47 °C, load 0.00, mem 236 MB used. Journal `-p err` since boot =
+    only the tick-18 known-benign set (scpi-cpufreq -19 by design, SD card-detect irq, lima
+    regulator) + two cosmetic trixie udev warnings (`90-alsa-restore.rules` GOTO label —
+    packaging quirk, unrelated to HDMI). Zero HDMI/drm error lines in dmesg. labwc-smoke
+    correctly inactive+disabled (opt-in preserved). **Loop state: everything remotely
+    verifiable is DONE and holding; the only open item is H4c — user eyeball of the S3422DWG
+    at native 3440x1440@55 (console) and optionally `systemctl start labwc-smoke` for the
+    desktop view. H6 posting also awaits user decision.**
