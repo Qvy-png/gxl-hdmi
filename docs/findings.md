@@ -117,6 +117,14 @@ Live TEST_ONLY confirmation of the new rows (QHD@73, 2560x1080@96) is deferred
 — the user's labwc session holds DRM master; the math + two exact anchor
 matches make the map trustworthy without board risk.
 
+NOTE (tick 28) — this table is the **CVT-RB** path (`video=` / kernel timings).
+wlroots `--custom-mode` builds **standard CVT** (no reduced blanking), whose
+pclk is ~20–30 % higher at the same refresh: 1080p std @95 = 284.9 MHz (fits),
+@97 = 293.0 (fits), @99 = 299.4 / @100 = 302.6 (REJECTED). That is why a
+runtime wlr-randr custom-mode probe rejects 1080p@100 while the RB table says
+120 — same 297.6 MHz ceiling, different timing generator. Wlroots-path max for
+1080p = 97 Hz; RB/`video=`-path max = 120 Hz.
+
 ## 4. Persistence: `video=` cmdline, not EDID override
 
 `CONFIG_DRM_LOAD_EDID_FIRMWARE` is not set in the fleet kernel, but no rebuild is
