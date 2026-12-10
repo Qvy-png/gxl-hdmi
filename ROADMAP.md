@@ -103,7 +103,10 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       proven reachable — podman container `rouge-tftp` on fatbird serves Pf800 vmlinuz
       at 192.168.1.90:6970 (u-boot: setenv ipaddr/serverip/netmask + tftpdstp 6970 +
       tftpboot kernel; DTB still loads from eMMC — small reads always OK; booti no-initrd
-      with video= in bootargs). (c) revert = restore extlinux backup.
+      with video= in bootargs). (b2) NEW tick-7: if PHY stall ALSO kills TFTP, run
+      scripts/uart-rescue.py — raw mmc read chunked+crc32-verified load of vmlinuz from
+      the degraded eMMC, booti with video= (validated ext4 walk: inode 130214, extents
+      in data/vmlinuz-extents.json). (c) revert = restore extlinux backup.
       NOTE for user: 55Hz native vs 60Hz downscaled-4K is a taste call — one-line
       extlinux edit reverts either way; H4c eyeball covers both.
 - [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
@@ -136,6 +139,23 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 - **2026-12-09 ~23:55 — BOARD RECOVERED via UART (manual session, not a tick).** Root causes of the dark spell: (1) cpu-boost 1632 MHz hard-hangs this chip ~1 s after login (hrtimer WARNING CPU#3) — FIXED: /cpu-boost status=disabled in both on-disk DTBs (.bak kept), board now SCP-safe 1200 MHz; (2) eMMC flaky big-reads at u-boot (`mmc fail to send stop cmd`) strand the autoboot — manual ext4load retries succeed; recipe in skill amlogic-tvbox-bringup §Console+manual-boot. **Current live state: kernel 7.2.15-edge, card0-HDMI-A-1 BOUND, 0 bind failures — the -19 bug is already dead thanks to the Pf800 DTBs.** Booted WITHOUT initrd via booti (root=mmcblk1p1 direct). CAUTION for ticks: any cold start may strand the board at `=>` again (flaky eMMC) — avoid cycling power unless the user is at the box with UART; if stranded, the manual-boot recipe applies (console=ttyAML0!). Next real step = H3: EDID read + native mode list on the bound connector.
 - **2026-12-10 01:18 — tick 4: H3 COMPLETE.** Board live (uptime 13 min, kernel 7.2.15-edge, hdmi-tx bound at da800000 — DW HDMI v2.01a detected). EDID 256 B valid checksums → DELL S3422DWG 34" ultrawide (800x330mm, V48-120Hz, max-pclk 600MHz). Built scripts/modedump.py (raw DRM ioctl ctypes dump — box has no gcc/libdrm-dev): 28 modes, top 3840x2160@60 @ **594 MHz TMDS**, and debugfs state proves the **fbcon console is ACTIVE on HDMI at 3840x2160@60** — GXLX2 quirk path drives the 2×297 bucket for real, no mode-set needed. Two findings: (a) no PREFERRED mode flag → EDID's first detailed timing unusable by the kernel parser; (b) **3440x1440 native is absent from the EDID** (exhaustive byte-search of pclk/hactive encodings) — monitor presents a 16:9 profile on this input, so "correct native mode" is a monitor-settings question (check OSD for HDMI EDID version/profile), not a driver gap. H4 shrinks to: optional CVT 3440x1440 modeadd + user visual confirmation. NEXT: ask user to confirm picture on screen; then H4 modeadd experiment or H5 labwc smoke.
 - **2026-12-10 02:2x — tick 5: H4 validation DONE.** Built scripts/h4-addmode.py (raw DRM atomic, ctypes — after 4 struct/ioctl corrections verified against 7.2 uapi headers). Control TEST_ONLY (current 4K@60) ACCEPTED ⇒ harness sound. 3440x1440@60 CVT-RB REJECTED; read meson_vclk.c: DMT-path GXL PLL ceiling ≈297.6 MHz (m≤247) ⇒ native@60 physically impossible. Corrected H3: EDID DOES contain 3440x1440@60 (DT#1 @319.75 MHz) — kernel prunes it CLOCK_RANGE (saw it live via drm.debug=0x1f). 50/55/56/57 Hz all ACCEPTED (TEST_ONLY); real @57 commit accepted kernel-side but reverts on fd close (fbdev restore) and FBIOPUT can't mode-set ⇒ persistence needs boot-time EDID override ⇒ new H4b (kernel rebuild with DRM_LOAD_EDID_FIRMWARE=y — config gap verified live). Patched EDID artifact ready: data/edid-s3422dwg-3440x1440@57.bin (DT#1 rewritten to 296.55 MHz, checksum fixed) + staged on box /lib/firmware/edid/s3422dwg-57hz.bin. Board left at 4K@60, healthy (uptime >2h). NEXT: user decision on 57Hz-native vs downscaled-4K → H4b rebuild or straight H5 labwc; H4c eyeball still open.
+- **2026-12-10 04:2x — tick 7: board still stranded (no user cycle yet) → built UART raw-load rescue.**
+  UART probe: board still in distro-boot fallthrough (PHY stall at u-boot, ext4load big-reads
+  dead: vmlinuz 12/12 + uInitrd fail `mmc fail to send stop cmd`). KEY FINDING: **raw `mmc read`
+  still works** (8MB + 32MB reads OK) — degradation is fs_devread-path-first, raw probabilistic
+  (a later 32MB read failed once). So: parsed ext4 metadata OVER UART (small reads always OK):
+  MBR part1 @LBA 32768, bs=4096, ipg=8080, isize=256, desc_size=64 (offsets verified by
+  compiling the real ext4_super_block struct with offsetof — memory-guessed offsets were wrong),
+  /boot inode 129281, vmlinuz inode 130214, size 39066112 (== host copy, walk validated),
+  extents [(0,8192,1384448),(8192,1346,1464320)] → data/vmlinuz-extents.json.
+  First raw-load attempt (single 32MB read) flaked → booted partial kernel → board HARD HUNG
+  (console dead, needs power cycle — same blocker as before, nothing worse).
+  Deliverable: **scripts/uart-rescue.py** — full chain: prompt check → ext4 walk (or cached
+  extents) → 2 MiB chunked raw load with per-chunk `crc32` verify vs host file (6 retries) →
+  DTB via ext4load (small, OK) → booti no-initrd with `video=HDMI-A-1:3440x1440MR@55` →
+  wait login. This makes H4b verifiable via UART even in a fully-degraded eMMC/PHY session.
+  NEXT: still needs user COLD power cycle (unplug 10 s). After cycle: prefer normal boot
+  (extlinux video= path); if stranded at `=>` again, run uart-rescue.py instead of manual typing.
 - **2026-12-10 03:3x — tick 6: H4b rebuilt-out + deployed; boot-verify BLOCKED (needs power cycle).**
   Found the `video=` boot-param path replaces the whole kernel-rebuild plan: cmdline modes are
   injected into probed_modes (drm_helper_probe_add_cmdline_mode) and pass meson mode_valid —
