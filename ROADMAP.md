@@ -394,3 +394,9 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 |  **Loop state: ALL remote-verifiable work DONE (H1-H6, H3b, H4b, H4c-except-eyeball, H5).
 |  Only open items: H4c user eyeball (screen is live at native@55 whenever he looks at it;
 |  optional `systemctl start labwc-smoke` for desktop) and H6 posting (user decision).**
+- **2026-12-10 10:1x — tick 24: 2 h 40 min continuity audit — PASS (no change).** Same boot;
+  CRTC enable=1/active=1, fb0 U:3440x1440p-0 state=0 (live, not blanked), journal `-p err` since
+  tick 23 = zero entries, dmesg error/fail count = 0, SoC 48 °C, load 0.04, labwc-smoke cleanly
+  inactive/disabled. Nothing drifted; no new work possible remotely. **Loop state unchanged:
+  H4c user eyeball (screen live at native 3440x1440@55 right now) + H6 posting = the only open
+  items.**
