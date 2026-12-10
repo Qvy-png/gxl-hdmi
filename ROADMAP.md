@@ -457,7 +457,30 @@ Goal: replace mainline `meson_vclk.c` fixed 13-entry HDMI-PLL table with compute
       Mission-target solutions (all valid, ≤5 ppm): 3440x1440@60 → od=1 m=0x85 frac=0xea
       (VCO 3197.48 MHz); 1080p@120 std-CVT → od=1 m=0x7e frac=0x55; 2560x1440@100 →
       od=1 m=0x87 frac=0x1aa. Full register previews printed by the solver.
-- [ ] **T2 — kernel patch**: meson_vclk_gx: try table first (unchanged behavior), else computed rate flagged "unvalidated"; relax meson_venc mode_valid cap ~221MHz → 340MHz for GXL computed path; build meson-drm.ko in rouge 7.2 worktree (NEVER full kernel).
-- [ ] **T3 — live validation (.197, user-present)**: swap ko from /tmp (never modules dir), wlr-randr --custom-mode 3440x1440@60Hz + 1080p@120; PASS = monitor syncs (user eyes), dmesg clean, 60s stable; auto-revert ko on any failure. Record which computed rates actually lock.
+- [x] **T2 — kernel patch — DONE 2026-12-10 tick 32** (compile-verified offline):
+      `patches/0001-drm-meson-allow-od-1-in-HDMI-PLL-computed-path.patch` — two hunks in
+      `meson_vclk.c`: (1) `find_params` loop `*od > 1` → `*od >= 1` (tries od=1 LAST, so
+      every currently-accepted mode keeps its exact old od/m/frac — behavior-preserving);
+      (2) `generic_set` mapping: explicit `od==1 → od1=1, od2=1` (old `od<4 → od1=2,od2=1`
+      silently produced char=VCO/2 for od=1 — latent bug, unreachable before hunk 1).
+      Safety audit: `get_m` returns raw division (no clamp) and `validate_params` rejects
+      m∉[106,247] → od=1 only ever succeeds in the currently-REJECTED band (pixel >~296.4
+      MHz DMT), extending the ceiling 297.6 → ~592.8 MHz (VCO 5928/10); `pll_od_to_reg(1)=0`
+      encodable; split (1,1) inside GXL's {1,2,4} 2-bit field. The checklist's "relax venc
+      221→340" sub-item is VOID per T1 (no such cap in this tree). Built `meson_vclk.o`
+      against the exact 7.2.15 worktree (podman debian:trixie, incremental — tree has
+      vmlinux): zero warnings. checkpatch --no-tree: 0 errors 0 warnings.
+      **BLOCKER FOUND for T3 as planned: `CONFIG_DRM_MESON=y`** in the running kernel
+      (verified in worktree .config = deb config) — meson-drm is BUILT-IN, there is no
+      meson-drm.ko to swap from /tmp and a same-named module cannot load over a built-in
+      driver. T3 must become: build a patched kernel deb (rouge tree, same Pf800 lineage),
+      dpkg -i + reboot WITH USER PRESENT (eMMC flaky big-reads + extlinux default-reset
+      traps apply; board may strand at `=>` → manual-boot recipe / uart-rescue).
+- [ ] **T3 — live validation (.197, user-present)**: ~~swap ko~~ CORRECTED tick 32: build
+      patched kernel deb (CONFIG_DRM_MESON=y), dpkg deploy + reboot with user at the box
+      and recovery path armed; then wlr-randr --custom-mode 3440x1440@60Hz + 1080p@120;
+      PASS = monitor syncs (user eyes), dmesg clean, 60s stable; revert = restore
+      extlinux to previous kernel. Record which computed rates actually lock.
 - [ ] **T4 — upstream packaging**: patch series vs pristine v7.2 (reuse G7c harness), checkpatch-clean, commit msg with measured evidence + tested-modes table, cover letter CC Neil Armstrong — posting = user decision.
 - [ ] **T5 — docs**: update H5 ceiling map with computed-PLL results.
+- **2026-12-10 13:2x — tick 32: T2 DONE (offline, board untouched — user desktop session live at 1080p95).** Board checked first: up 5 h 42 m, same boot, dmesg tail = only the known cosmetic re-probe print. Patched `meson_vclk.c` in the rouge 7.2.15 worktree per T1 (od=1 in find_params + od1=od2=1 mapping in generic_set), compile-verified the object in podman (zero warnings), checkpatch 0/0, saved as `patches/0001-drm-meson-allow-od-1-in-HDMI-PLL-computed-path.patch`. KEY FINDING: **CONFIG_DRM_MESON=y** — the ko-swap plan for T3 is impossible on the shipped kernel; live validation needs a patched kernel deb + supervised reboot (traps noted in T3). Patch NOT yet applied to the Armbian userpatches series (that happens with the deb build).
