@@ -218,6 +218,16 @@ elif "--probe" in sys.argv:
                  vrefresh=vref, flags=3, type=0x20, name=b"3440x1440PROBE")
     print("TEST_ONLY 3440x1440 clk=%dkHz htotal=%d vtotal=%d (%.1f Hz) ->" %
           (clk, ht, vt, clk*1000.0/(ht*vt)), commit_for(m, test_only=True))
+elif "--mode" in sys.argv:
+    # generic: --mode clk,hdisplay,hs,he,ht,vdisplay,vs,ve,vt,name
+    a = sys.argv[sys.argv.index("--mode") + 1]
+    clk, hd, hs, he, ht, vd, vs, ve, vt, name = a.split(",")
+    m = ModeInfo(clock=int(clk), hdisplay=int(hd), hsync_start=int(hs), hsync_end=int(he),
+                 htotal=int(ht), vdisplay=int(vd), vsync_start=int(vs), vsync_end=int(ve),
+                 vtotal=int(vt), vrefresh=0, flags=3, type=0x20,
+                 name=name.encode()[:31].ljust(32, b"\0"))
+    print("TEST_ONLY %s clk=%skHz (%.3f Hz) ->" %
+          (name, clk, int(clk)*1000.0/(int(ht)*int(vt))), commit_for(m, test_only=True))
 elif "--selftest" in sys.argv:
     print("CONTROL TEST_ONLY current mode %s ->" % cur_mode.name.decode(),
           commit_for(cur_mode, test_only=True))

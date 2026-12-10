@@ -362,3 +362,13 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   connector, opt-in policy). H6 checklist item closed (posting still user decision).
   NEXT: H4c user eyeball is the ONLY gate left (console native@55; optional
   `systemctl start labwc-smoke` for desktop view); loop otherwise done/power-gated.
+- **2026-12-10 09:4x — tick 21: FHD@120 candidate validated live — mode menu fully grounded.**
+  Board same boot, ~2 h, native 3440x1440@55 holding (cmdline + CRTC verified). Closed the
+  last open caveat from tick 12/13: 1920x1080@120 CVT-RB TEST_ONLY **ACCEPTED** kernel-side.
+  Exact timing taken from the kernel's own drm_cvt_mode via cvt-env harness (now prints
+  FULL-TIMING: 1920 1968 2000 2080 / 1080 1083 1088 1144 @285322 kHz); added generic
+  `--mode clk,hd,hs,he,ht,vd,vs,ve,vt,name` probe to h4-addmode.py (old --probe was
+  3440x1440-hardcoded). Control TEST_ONLY on the running mode ACCEPTED ⇒ harness sound.
+  findings.md §3a(c)/§3b updated: every `video=` option in the user's taste-call menu is
+  now live-validated (only monitor-sync eyeball remains, H4c). No real commit made —
+  board left untouched at native@55. NEXT: H4c user eyeball; loop otherwise done.

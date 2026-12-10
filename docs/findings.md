@@ -74,7 +74,8 @@ route — the ceiling is the PLL's m≤247 range at od=2, not bandwidth or the
 monitor; (b) 4K@60 (594 MHz) remains available ONLY because it is a VIC mode
 with its own HDMI clock-table entry (§2) — no custom mode can reach the 2×
 bucket; (c) if 55 Hz native feels worse than smoothness demands, 1080p@120 is
-inside the envelope and worth a live TEST_ONLY when the board returns.
+inside the envelope — live TEST_ONLY ACCEPTED (tick 21), so it is a drop-in
+`video=` swap pending only the user's taste call + eyeball.
 
 ### 3b. Ready-to-swap `video=` options (one-line extlinux edit on l0)
 
@@ -82,7 +83,7 @@ inside the envelope and worth a live TEST_ONLY when the board returns.
 |---|---|---|
 | native 55 Hz (**deployed**) | `video=HDMI-A-1:3440x1440MR@55` | TEST_ONLY ACCEPTED live; monitor sync eyeball pending (H4c) |
 | 4K@60 downscaled | *(no `video=` — VIC path)* | last known good boot, console was active |
-| FHD 120 Hz | `video=HDMI-A-1:1920x1080MR@120` | CVT-RB 285.322 MHz / 137.17 kHz / 119.907 Hz — inside PLL ceiling AND monitor range (V 48–120, H 29–200); absent from EDID so `video=` is required; NOT yet live-TEST_ONLY'd (board dark), monitor sync unverified |
+| FHD 120 Hz | `video=HDMI-A-1:1920x1080MR@120` | CVT-RB 285.322 MHz / 137.17 kHz / 119.907 Hz — inside PLL ceiling AND monitor range (V 48–120, H 29–200); absent from EDID so `video=` is required. **Live TEST_ONLY ACCEPTED 2026-12-10 tick 21** (exact kernel CVT-RB timing 1920 1968 2000 2080 / 1080 1083 1088 1144 @285322 kHz, control TEST_ONLY on the running native mode also ACCEPTED). Monitor sync still unverified (H4c) |
 | QHD 60 | `video=HDMI-A-1:2560x1440MR@60` | CVT-RB 241.691 MHz fits; 16:9 letterbox on 21:9 panel |
 
 Kernel regenerates the CVT-RB timing from the `MR` tag itself, so these strings
