@@ -189,3 +189,14 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   host vmlinuz: size 39,066,112 exact, 19 x 2 MiB chunks, first-chunk crc computed fine.
   NEXT: on power-on -> ssh check (extlinux video= path); if stranded at `=>` -> uart-rescue.py
   (now crc-sound); H4c eyeball after either boot path lands.
+|- **2026-12-10 05:0x — tick 9: board STILL DARK (powered off).** ssh no-route, ARP incomplete,
+|  both UARTs silent to echo-verified CR probe — same no-power signature as tick 8, nothing
+|  remotely actionable. Offline readiness hardening: (1) TFTP rescue re-validated END-TO-END —
+|  rouge-tftp container up 2 h, udp :6970 listening, vmlinuz fetched byte-exact (39,066,112 B,
+|  cmp clean) — rescue channel (b) is proven live, not just configured. (2) Wrote
+|  scripts/h4b-verify.sh: read-only boot-verify battery (cmdline video= presence, extlinux l0
+|  append + default label, connector status, EDID size, vpu debugfs state, fb0 geometry, bind-
+|  failure count) — run it immediately on whichever boot path lands (extlinux cold boot OR
+|  uart-rescue booti) to confirm 3440x1440MR@55 actually took vs silently falling back to 4K@60.
+|  NEXT: unchanged — needs user COLD power-on of rouge-c. Then: ssh -> h4b-verify.sh -> H4c
+|  eyeball; if stranded at `=>` -> uart-rescue.py.
