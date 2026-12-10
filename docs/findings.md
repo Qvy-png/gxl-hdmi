@@ -75,6 +75,18 @@ with its own HDMI clock-table entry (§2) — no custom mode can reach the 2×
 bucket; (c) if 55 Hz native feels worse than smoothness demands, 1080p@120 is
 inside the envelope and worth a live TEST_ONLY when the board returns.
 
+### 3b. Ready-to-swap `video=` options (one-line extlinux edit on l0)
+
+| option | `append` suffix | grounding |
+|---|---|---|
+| native 55 Hz (**deployed**) | `video=HDMI-A-1:3440x1440MR@55` | TEST_ONLY ACCEPTED live; monitor sync eyeball pending (H4c) |
+| 4K@60 downscaled | *(no `video=` — VIC path)* | last known good boot, console was active |
+| FHD 120 Hz | `video=HDMI-A-1:1920x1080MR@120` | CVT-RB 285.322 MHz / 137.17 kHz / 119.907 Hz — inside PLL ceiling AND monitor range (V 48–120, H 29–200); absent from EDID so `video=` is required; NOT yet live-TEST_ONLY'd (board dark), monitor sync unverified |
+| QHD 60 | `video=HDMI-A-1:2560x1440MR@60` | CVT-RB 241.691 MHz fits; 16:9 letterbox on 21:9 panel |
+
+Kernel regenerates the CVT-RB timing from the `MR` tag itself, so these strings
+produce exactly the pclk in the §3a table — no custom-timing args needed.
+
 ## 4. Persistence: `video=` cmdline, not EDID override
 
 `CONFIG_DRM_LOAD_EDID_FIRMWARE` is not set in the fleet kernel, but no rebuild is

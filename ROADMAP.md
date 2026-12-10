@@ -231,3 +231,12 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   returns if 55 Hz native feels too low for the user. NEXT: unchanged — user cold
   power-on -> ssh -> scripts/h4b-verify.sh -> H4c eyeball; if stranded at `=>` ->
   scripts/uart-rescue.py.
+- **2026-12-10 06:4x — tick 13: board STILL DARK (powered off, 6th tick).** ssh no-route,
+  ARP INCOMPLETE, both UARTs silent to echo-verified probe — same no-power signature;
+  nothing remotely actionable. Offline step: re-ran scripts/cvt-env harness, confirmed
+  1920x1080@120 CVT-RB (285.322 MHz, 137.17 kHz, 119.907 Hz) is inside BOTH the PLL
+  ceiling and the monitor range, and absent from the EDID mode list (so `video=` is the
+  only route). Added findings.md §3b — ready-to-swap `video=` menu (native@55 deployed /
+  4K@60 VIC / FHD@120 candidate / QHD@60) so the user's taste call is a one-line extlinux
+  edit whenever the board returns. NEXT: unchanged — user cold power-on -> ssh ->
+  scripts/h4b-verify.sh -> H4c eyeball; if stranded at `=>` -> scripts/uart-rescue.py.
