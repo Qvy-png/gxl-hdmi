@@ -151,10 +151,11 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       (debugfs crtc mode + fb0 U:3440x1440p), mem back to 232 MB used.
       Persistent pin: /home/qvy/.config/labwc/autostart (pin + Unknown-1 off).
       Desktop is OPT-IN: `systemctl start labwc-smoke` (not enabled at boot).
-- [~] **H6 — report + upstream delta — DRAFTED 2026-12-10 tick 10** as docs/findings.md
+- [x] **H6 — report + upstream delta — DRAFTED tick 10, REFRESHED tick 20** as docs/findings.md
       (§1 -19 root cause = stale pair, §2 594 MHz quirk proof, §3 PLL ceiling math,
-      §4 video= persistence, §5 EDID parser caution, §6 upstream context: no delta
-      beyond real-world confirmation of the RFC's approach). Posting = user decision only.
+      §4 video= persistence BOOT-VERIFIED, §5 EDID parser caution, §6 upstream context: no
+      delta beyond real-world confirmation of the RFC's approach, §7 audio, §8 Wayland
+      desktop). Posting = user decision only.
 
 ## Hard safety rules
 - DTB changes: ALWAYS back up the deployed blob first, verify the new one boots via a
@@ -349,3 +350,15 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   h5-probe.sh, h5-final.sh. NEXT: H4c user eyeball is the ONLY gate left to "done"
   (console native@55 + optional `systemctl start labwc-smoke` desktop view); H6 posting
   awaits user decision.
+- **2026-12-10 09:3x — tick 20: H6 refreshed + labwc-smoke unit-state fix; 1 h 45 min health audit clean.**
+  Board live same boot: CRTC enable=1/active=1 at native 3440x1440@55, fb0 U:3440x1440p,
+  47 °C, 230 MB used, journal error entries = only the known-benign boot set (tick-18 triage).
+  Found `labwc-smoke` unit in `failed` state: labwc main PID exited 0/SUCCESS but the
+  ExecStopPost `pkill` returned 1 (nothing left to kill) → systemd marked the unit failed on
+  every stop. Fixed with `-` prefix (ignore-exit) in deploy/labwc-smoke.service + on the box;
+  daemon-reload + reset-failed → unit now cleanly `inactive`. H6 docs/findings.md refreshed
+  to final state: status header = fully working, §4 boot-verify result + 58.8 s anomaly
+  closure, new §8 Wayland desktop section (4K-preferred trap, wlr-randr pin syntax, phantom
+  connector, opt-in policy). H6 checklist item closed (posting still user decision).
+  NEXT: H4c user eyeball is the ONLY gate left (console native@55; optional
+  `systemctl start labwc-smoke` for desktop view); loop otherwise done/power-gated.

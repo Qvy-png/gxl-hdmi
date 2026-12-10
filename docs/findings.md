@@ -1,8 +1,9 @@
 # GXLX2 (S905W) HDMI on mainline — field findings (aml-rouge-c, 2026-12-10)
 
-Status: **HDMI output WORKS** on kernel 7.2.15-edge with the rouge DTB; console active
-at 3840x2160@60. Remaining open item: persist native 3440x1440 at boot (deployed,
-awaiting boot-verify after user power cycle).
+Status: **HDMI fully working** on kernel 7.2.15-edge with the rouge DTB — EDID read,
+native 3440x1440@55 running at boot via `video=` (boot-verified tick 16, stable >1 h
+45 min), HDMI audio ELD + playback verified, labwc/Wayland desktop smoke PASSED
+(GPU rendering proven). Only open item: user eyeball confirmation of the picture (H4c).
 
 ## 1. The `-19` bind failure was NOT a driver/DT gap
 
@@ -97,7 +98,12 @@ Runtime atomic mode-set does NOT persist (drm_client_dev_restore re-applies fbde
 state on fd close) and FBIOPUT_VSCREENINFO can't change modes.
 
 Deployed to rouge-c: `video=HDMI-A-1:3440x1440MR@55` in extlinux label l0
-(backup: `/root/extlinux.conf.pre-h4b`). Boot-verify pending (board powered off).
+(backup: `/root/extlinux.conf.pre-h4b`). **BOOT-VERIFIED (tick 16):** cold boot
+lands the mode — debugfs CRTC active at `"3440x1440": 55 292540 kHz`
+(framedur 18.188 ms), fb0 `U:3440x1440p`, no 4K fallback. One-shot
+"User-defined mode not supported" at 58.8 s after boot investigated and CLOSED:
+exactly one occurrence in the whole journal, mode is #1 in the connector list,
+forced re-probe accepts it (PREFERRED set) — transient first-EDID-probe artifact.
 
 ## 5. EDID parser caution
 
@@ -122,6 +128,26 @@ ELD is delivered to ALSA (`/proc/asound/card0/eld#4`): monitor_name
 2ch LPCM @ 32/44.1/48 kHz, 16/20/24 bit. Both dai-link PCM devices accept
 `aplay` streams (rc=0, no dmesg errors). The ALSA card name "P230-Q200" is a
 cosmetic leftover of `sound/model` in the rouge DTS, not an EDID artifact.
+
+## 8. Wayland desktop on top (H5 smoke — PASSED)
+
+labwc 0.8.3 + foot + wlr-randr + mesa (lima/Mali-450 MP2, EGL-only) run correctly
+on the GXLX2 HDMI output via `deploy/labwc-smoke.service` (skill
+wayland-lima-desktop PAMName/tty7/chvt pattern):
+
+- labwc takes DRM master, reads the same EDID (Dell S3422DWG make/model/serial via
+  `wlr-randr`), and renders on the GPU — es2gears_wayland drives lima devfreq
+  125→744 MHz.
+- Trap confirmed live: labwc picks the EDID-preferred **4K@60** on a 1 GB box;
+  pin native at runtime with `wlr-randr --output HDMI-A-1 --mode 3440x1440@54.98Hz`
+  (0.4.1 syntax: rate inside `--mode`, no `--rate` flag). Persisted in
+  `~/.config/labwc/autostart`, which also disables the phantom `Unknown-1`
+  connector (unnamed DRM conn advertising 720x576 PAL).
+- Teardown is clean: stopping the unit reaps labwc and fbcon returns at native
+  3440x1440@55. `ExecStopPost` pkill lines carry the `-` prefix — pkill exits 1
+  when labwc already exited cleanly, which otherwise marks the unit `failed`.
+- Desktop is OPT-IN (`systemctl start labwc-smoke`, not enabled at boot); the
+  native-mode console remains the boot state.
 
 ## Artifacts
 - `data/edid-s3422dwg.bin` — raw EDID

@@ -13,8 +13,10 @@ StandardError=journal
 ExecStartPre=+chvt 7
 ExecStart=/usr/bin/labwc
 # PAMName moves the tree into the session scope; stop only reaps the wrapper.
-ExecStopPost=+pkill -TERM -u qvy -x labwc
-ExecStopPost=+pkill -TERM -u qvy -x foot
+# '-' prefix: pkill exits 1 when labwc/foot already exited cleanly (the normal
+# case) — without the prefix systemd marks the unit failed on every stop.
+ExecStopPost=-+pkill -TERM -u qvy -x labwc
+ExecStopPost=-+pkill -TERM -u qvy -x foot
 ExecStopPost=+chvt 1
 
 [Install]
