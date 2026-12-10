@@ -399,4 +399,4 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   tick 23 = zero entries, dmesg error/fail count = 0, SoC 48 °C, load 0.04, labwc-smoke cleanly
   inactive/disabled. Nothing drifted; no new work possible remotely. **Loop state unchanged:
   H4c user eyeball (screen live at native 3440x1440@55 right now) + H6 posting = the only open
-  items.**
+  items.**- **2026-12-10 ~10:50 — HDMI CONFIRMED WORKING at native ultrawide (user visual + board proof).** User sees blinking cursor on the 3440x1440 monitor. Verified: card0-HDMI-A-1 status=connected, EDID 256 bytes read, mode list leads with 3440x1440, fbcon running U:3440x1440p-0 via simpledrm (u-boot handoff). H3 (EDID+native mode) effectively MET. Remaining: H4 = optional labwc desktop on lima (see wall-panel recipe, skill amlogic-tvbox-bringup wayland-lima-desktop), H5 = TMDS ceiling map vs meson_venc fixed PLL (stretch). NOTE: board is boost-disabled (1200MHz) and boots via UART-manual recipe until the u-boot mmc patch lands — keep reboots user-supervised.
