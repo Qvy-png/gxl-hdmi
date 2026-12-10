@@ -219,3 +219,15 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 |  (39,066,112 B). All recovery paths remain ready for the moment power returns:
 |  cold boot -> extlinux `video=` path; stranded at `=>` -> uart-rescue.py (crc-sound)
 |  or TFTP. H4b boot-verify + H4c eyeball still await user cold power-on of rouge-c.
+- **2026-12-10 06:2x — tick 12: board STILL DARK (powered off, 5th tick).** ssh no-route,
+  ARP incomplete, both UARTs silent to echo-verified CR — same no-power signature; TFTP
+  container still up (3 h). Offline step: **stretch goal computed — usable mode envelope
+  (§3a in findings.md)** by compiling the kernel's OWN drm_cvt_mode() verbatim from
+  kernel-meson64-7.2 (drm_cvt.c was folded into drm_modes.c in 7.2 — first place to look;
+  harness scripts/cvt-env/, cross-validates against live TEST_ONLY boundary exactly:
+  @55=292.540 fits / @56=297.988 over by 0.4 MHz). Verdict: native 3440x1440 max = 55 Hz
+  via any DMT-path route; 4K@60 only exists because VIC has its own clock-table entry;
+  NEW CANDIDATE: 1920x1080@120 = 285.3 MHz FITS — worth a live TEST_ONLY when board
+  returns if 55 Hz native feels too low for the user. NEXT: unchanged — user cold
+  power-on -> ssh -> scripts/h4b-verify.sh -> H4c eyeball; if stranded at `=>` ->
+  scripts/uart-rescue.py.

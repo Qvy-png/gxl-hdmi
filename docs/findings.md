@@ -47,6 +47,34 @@ Consequences (all verified live via TEST_ONLY atomic, `scripts/h4-addmode.py`):
 - VIC modes (4K@60 = 594 MHz) bypass the DMT path via the fixed TMDS table — that's
   why 4K@60 works while native@60 cannot.
 
+## 3a. Usable mode envelope (stretch goal: max TMDS mode vs the PLL ceiling)
+
+Computed with the kernel's OWN `drm_cvt_mode()` (verbatim extract from
+kernel-meson64-7.2 `drm_modes.c`; harness + provenance in
+`scripts/cvt-env/`). The `MR` suffix in `video=` runs this exact code, and its
+CVT-RB numbers reproduce the live TEST_ONLY boundary (@55 = 292.540 MHz
+ACCEPTED, @56 = 297.988 MHz REJECTED), so this table is the authoritative
+boot-time envelope for the DELL S3422DWG (range V 48–120 Hz / H 29–200 kHz):
+
+| mode (CVT-RB)        | pclk (MHz) | htot×vtot | verdict vs 297.6 MHz ceiling |
+|----------------------|-----------:|-----------|------------------------------|
+| 3440x1440@60         |   319.886  | 3600×1481 | OVER (EDID DT#1 — kernel prunes, CLOCK_RANGE) |
+| 3440x1440@57         |   303.464  | 3600×1479 | OVER |
+| 3440x1440@56         |   297.988  | 3600×1479 | OVER by 0.4 MHz — agonisingly close |
+| **3440x1440@55**     |   292.540  | 3600×1478 | **FITS — max native refresh** (deployed `video=` target) |
+| 3440x1440@50         |   265.310  | 3600×1474 | fits |
+| 2560x1440@60         |   241.691  | 2720×1481 | fits (16:9 letterbox on the 21:9 panel) |
+| 1920x1080@120        |   285.322  | 2080×1144 | fits — high-refresh option |
+| 2560x1080@120        |   373.113  | 2720×1144 | OVER |
+| 3840x2160@30         |   262.829  | 4000×2191 | fits PLL but below monitor V-min (VIC 4K@30 path unaffected) |
+
+Conclusions: (a) native 3440x1440 tops out at **55 Hz** through any DMT-path
+route — the ceiling is the PLL's m≤247 range at od=2, not bandwidth or the
+monitor; (b) 4K@60 (594 MHz) remains available ONLY because it is a VIC mode
+with its own HDMI clock-table entry (§2) — no custom mode can reach the 2×
+bucket; (c) if 55 Hz native feels worse than smoothness demands, 1080p@120 is
+inside the envelope and worth a live TEST_ONLY when the board returns.
+
 ## 4. Persistence: `video=` cmdline, not EDID override
 
 `CONFIG_DRM_LOAD_EDID_FIRMWARE` is not set in the fleet kernel, but no rebuild is
