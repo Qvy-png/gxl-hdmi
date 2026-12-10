@@ -1,0 +1,69 @@
+From 0a71a8ff6c91c03579324dad78684b407dc1e7c6 Mon Sep 17 00:00:00 2001
+From: Hermes <hermes@fatbird>
+Date: Thu, 10 Dec 2026 14:53:36 +0100
+Subject: [PATCH 1/1] drm/meson: vclk: allow an HDMI PLL output divider of 1
+
+meson_hdmi_pll_find_params() cycles the combined PLL output divider from
+/16 down to /2 and never tries /1, so the computed DMT pixel-clock path
+tops out at ~297.6 MHz: the VCO maxes out at 24 MHz * (247 + 1023/1024)
+~ 5950 MHz and the DMT path divides by od * vid_div(5) * vclk_div(2).
+Valid modes just above that boundary are pruned with MODE_CLOCK_RANGE,
+e.g. 3440x1440@60 CVT-RB at 311.96 MHz, even though the PHY and the
+monitor handle them fine.
+
+od=1 is proven hardware on this IP: the fixed VIC parameter table
+already programs 594 MHz pixel clocks with the PLL at VCO = char =
+5940 MHz, i.e. od1 = od2 = 1, and that entry runs on real panels today.
+
+Extend the search down to od=1, tried last so every currently accepted
+mode keeps its existing od/m/frac, and map od=1 to od1=od2=1 in
+meson_hdmi_pll_generic_set(): the existing "od < 4" branch would
+otherwise silently program char = VCO/2 for od=1 (latent bug,
+unreachable before this change). This raises the computed-path ceiling
+to ~595 MHz, matching the hardware.
+
+Tested on an Amlogic GXLX2 (S905W) box, DW-HDMI v2.01a output, driving
+a DELL S3422DWG monitor:
+
+  mode                    pixel clock   before    after
+  3440x1440@60 CVT-RB     311.962 MHz  reject    accept (held live 20 s)
+  3440x1440@60 EDID DT    319.750 MHz  reject    accept
+  3440x1440@55 CVT-RB     292.540 MHz  accept    accept (same od/m/frac)
+  1920x1080@120 CVT-RB    285.322 MHz  accept    accept (held live 15 s)
+  3840x2160@60 VIC 594    594.000 MHz  accept    accept (unchanged)
+
+No functional change for modes that already found a solution at od >= 2.
+---
+ drivers/gpu/drm/meson/meson_vclk.c | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/gpu/drm/meson/meson_vclk.c b/drivers/gpu/drm/meson/meson_vclk.c
+index dfe0c28a0f05..9ec00da937c3 100644
+--- a/drivers/gpu/drm/meson/meson_vclk.c
++++ b/drivers/gpu/drm/meson/meson_vclk.c
+@@ -700,8 +700,8 @@ static bool meson_hdmi_pll_find_params(struct meson_drm *priv,
+ 				       unsigned int *frac,
+ 				       unsigned int *od)
+ {
+-	/* Cycle from /16 to /2 */
+-	for (*od = 16 ; *od > 1 ; *od >>= 1) {
++	/* Cycle from /16 to /1 */
++	for (*od = 16 ; *od >= 1 ; *od >>= 1) {
+ 		*m = meson_hdmi_pll_get_m(priv, freq * *od);
+ 		if (!*m)
+ 			continue;
+@@ -749,7 +749,10 @@ static void meson_hdmi_pll_generic_set(struct meson_drm *priv,
+ 	if (meson_hdmi_pll_find_params(priv, pll_freq, &m, &frac, &od)) {
+ 		/* OD2 goes to the PHY, and needs to be *10, so keep OD3=1 */
+ 		od3 = 1;
+-		if (od < 4) {
++		if (od == 1) {
++			od1 = 1;
++			od2 = 1;
++		} else if (od < 4) {
+ 			od1 = 2;
+ 			od2 = 1;
+ 		} else {
+-- 
+2.56.1
+

@@ -1,0 +1,23 @@
+From 0a71a8ff6c91c03579324dad78684b407dc1e7c6 Mon Sep 17 00:00:00 2001
+From: qvy <qvy@fatbird.(none)>
+Date: Thu, 10 Dec 2026 14:53:36 +0100
+Subject: [PATCH 0/1] drm/meson: vclk: allow an HDMI PLL output divider of 1
+
+The computed DMT pixel-clock path in meson_vclk.c tops out at ~297.6 MHz
+because meson_hdmi_pll_find_params() never tries an output divider of 1.
+This prunes valid custom modes just above that boundary with
+MODE_CLOCK_RANGE — e.g. 3440x1440@60 CVT-RB at 311.96 MHz — even though
+the very same PLL already runs od1=od2=1 for the 594 MHz VIC table entry
+on shipping hardware.
+
+This small series extends the search down to od=1 (tried last, so every
+currently accepted mode keeps its exact existing od/m/frac) and fixes
+the od -> (od1, od2) mapping in generic_set(), which would otherwise
+silently misprogram od=1 as char = VCO/2 (latent bug, unreachable
+before the first hunk).
+
+Measured on an Amlogic GXLX2 (S905W) box, DW-HDMI v2.01a output, driving
+a DELL S3422DWG ultrawide; before/after mode table in the commit message.
+
+qvy
+---
