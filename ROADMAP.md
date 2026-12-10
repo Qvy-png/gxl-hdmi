@@ -515,3 +515,18 @@ Goal: replace mainline `meson_vclk.c` fixed 13-entry HDMI-PLL table with compute
 - **2026-12-10 ~13:57 — T3 GATE CLEARED**: UART wired to rouge-c (ttyUSB0, verified 'aml-rouge-c login:'), user present and expects desktop cycle. T3 APPROVED: build patched deb, install with fallback entry, reboot under serial, test 3440@60 + 1080p@120.
 - **2026-12-10 14:1x — tick 35: T3 EXECUTED — od=1 patch LIVE-PROVEN on hardware.** Gate was cleared (user present, UART on ttyUSB0, debs staged sha256-verified). Deployed P180f linux-image deb ONLY under armed UART capture; caught and repaired TWO postinst landmines before booting (extlinux `video=` stripped; image deb re-shipped the /usr/lib DTB with cpu-boost re-ENABLED — fdtput-disabled + .pre-t3fix backup; both traps now in the bringup skill). Cold boot clean: up 1 min at first poll, boost stayed disabled, board survived login (the 1632-hang signature absent). **Patch proof = the acceptance flip**: 3440x1440@60 TEST_ONLY ACCEPTED at all three candidate timings (311.962 kernel-CVT-RB / 319.886 / 319.750 EDID-DT#1) where pre-patch every one was CLOCK_RANGE-REJECTED; 1080p120-RB ACCEPTED. REAL COMMITS held on wire: CRTC `"3440x1440CVT-RB": 60 311962` ×20 s, `"1920x1080RB120": 120 285322` ×15 s, auto-revert to native@55 confirmed after each. dmesg: zero new errors, 49 °C. User's labwc restarted (desktop back, 1080p95 pin preserved — native@60 now offered as `wlr-randr --custom-mode 3440x1440@60Hz`, user's call). NEXT: T4 upstream packaging (pristine-v7.2 series + evidence table) — posting = user decision; T5 findings.md ceiling-map update with computed-PLL results.
 - **2026-12-10 ~14:55 — user default now 1080p120** (custom mode via od=1 patch, live + pinned in labwc autostart). NOTE: mode only exists on patched kernel P180f (current default entry); fallback Pf800 boot would silently drop to EDID-preferred 4K60 — keep P180f default or re-pin autostart per-kernel. T4 (upstream packaging) is next with T3 evidence.
+- **2026-12-10 14:5x — tick 36: T4 DONE — upstream series packaged vs pristine v7.2 (board untouched).**
+  Board checked first: .197 up 21 min (fresh boot ~14:19 = the T3 cold boot), hdmi-tx bound
+  (v2.01a), cmdline carries video=3440x1440MR@55, dmesg clean. Offline step: built the
+  git-format series the G7c way — `git clone -s --branch v7.2` from the rouge worktree, applied
+  the T2 patch (pristine v7.2 meson_vclk.c == HEAD 7.2.15 == Armbian base: `git diff v7.2 HEAD`
+  on the file is EMPTY, so no rebase work was needed), committed with the evidence table,
+  `format-patch --cover-letter`. Deliverables in `patches/upstream/`: 0000-cover-letter,
+  0001-drm-meson-vclk-allow-an-HDMI-PLL-output-divider-of-1.patch, README.md (send recipe +
+  user To-do: real From + Signed-off-by; To neil.armstrong@linaro.org, Cc dri-devel +
+  linux-amlogic, drm-misc tree). Validation: checkpatch --strict = 0W0C (only the intentional
+  SoB error); COMPILE-TEST-PASS building meson_vclk.o in podman against the board's .config;
+  patched pristine file cmp BYTE-IDENTICAL to the live worktree file proven on hardware in T3.
+  NEXT: T5 (findings.md ceiling-map update with computed-PLL results) — last open item besides
+  user-side posting decision + the two queued TEST_ONLY confirmations (QHD@73, 21:9FHD@96)
+  when the box is DRM-master-free.
