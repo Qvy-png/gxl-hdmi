@@ -33,6 +33,12 @@ to 28 modes; the kernel runs the console at **3840x2160@60 = 594 MHz TMDS** (deb
 
 ## 3. HDMI PLL ceiling: ~297.6 MHz for non-VIC (DMT-path) modes
 
+> **SUPERSEDED by the od=1 patch (T2/T3, live on P180f since 2026-12-10):** the
+> 297.6 MHz figure was a SOFTWARE limit — `meson_hdmi_pll_find_params` never
+> tried od=1. With the patch the DMT-path ceiling rises to ~594 MHz (hardware
+> VCO max 5949.9 MHz ÷ 10); see §3d for the post-patch map. The section below
+> documents the pre-patch behavior (still true on unpatched Pf800).
+
 From `meson_vclk.c` (7.2 tree): non-VIC modes go through
 `meson_vclk_dmt_supported_freq` → PLL = pixel×10×od, od∈{2,4,8,16}, GXL validate
 m∈[106,247] (+frac) ⇒ **pixel-clock ceiling ≈ 297.6 MHz**.
@@ -124,6 +130,41 @@ pclk is ~20–30 % higher at the same refresh: 1080p std @95 = 284.9 MHz (fits),
 runtime wlr-randr custom-mode probe rejects 1080p@100 while the RB table says
 120 — same 297.6 MHz ceiling, different timing generator. Wlroots-path max for
 1080p = 97 Hz; RB/`video=`-path max = 120 Hz.
+
+### 3d. Post-patch ceiling map — od=1 computed PLL (T5, kernel P180f)
+
+The T2 patch (`meson_vclk.c`: find_params tries od=1 + generic_set maps
+od=1→(od1=1,od2=1)) removes the ÷2 divider floor, so the DMT-path budget
+becomes VCO_max/10 = 24×(247+1023/1024)/10 ≈ **595.2 MHz** pixel. Capping the
+sweep at **594 MHz** — the highest TMDS char rate PROVEN on this silicon (VIC
+4K@60 bucket, running on this monitor since H3) — `ceiling_sweep.c
+-DCEIL_KHZ=594000` yields (pre-patch sweep re-verified byte-identical to §3c
+with the now-parameterised constant):
+
+| resolution | max refresh (CVT-RB) | pclk (MHz) | binding constraint | status |
+|---|---:|---:|---|---|
+| **3440x1440** (native) | **108** | 589.198 | PLL (594 cap) — @109 would exceed | computed; only @60 live-proven (T3) |
+| 3440x1440@60 | — | 311.962 RB / 319.75 EDID-DT#1 | — | **LIVE-PROVEN T3** (TEST_ONLY + 20 s real commit) |
+| 2560x1440 | 120 | 497.530 | monitor V-max (PLL no longer binds) | computed |
+| 2560x1080 | 120 | 373.113 | monitor V-max | computed |
+| 1920x1080 | 120 | 285.322 | monitor V-max | **LIVE-PROVEN T3** (15 s real commit) |
+| everything ≤1440² | 120 | ≤292.7 | monitor V-max | unchanged from §3c |
+
+Reading: after the patch the PLL ceiling effectively disappears for this
+monitor — every resolution except native-ultrawide saturates at the panel's
+120 Hz V-max, and native itself reaches 108 Hz. The wlroots `--custom-mode`
+path (standard CVT, ~20–30 % higher pclk, tick-28 note) also gets its ceiling
+raised: std-CVT 1080p@120 = 369.607 MHz now fits (was REJECTED at 302.6+).
+
+**CAVEAT (unverified band):** TMDS char rates >340 MHz require HDMI 2.0
+scrambling per spec. The 594 MHz VIC path demonstrably works (so the PHY +
+dw-hdmi core can do high-rate), but the DMT path above 340 MHz has NOT been
+live-tested — T3's real commits peaked at 319.9 MHz. Rows with pclk >340 MHz
+(3440@108, QHD@120, 21:9FHD@120) are math-valid but need a supervised
+TEST_ONLY/commit session (plus eyeball) before being promised. The
+previously-queued QHD@73 / 21:9FHD@96 confirmations are now moot (both <340
+and far below the new ceiling) — superseded by higher-value >340 MHz probes
+when the box is DRM-master-free.
 
 ## 4. Persistence: `video=` cmdline, not EDID override
 

@@ -35,7 +35,9 @@ static void drm_mode_set_name(struct drm_display_mode *m)
 
 #include "cvt_fn.inc"
 
-#define CEIL_KHZ 297600u
+#ifndef CEIL_KHZ
+#define CEIL_KHZ 297600u   /* pre-patch DMT ceiling (od>=2); override with -DCEIL_KHZ=... */
+#endif
 
 static int fits(struct drm_display_mode *m) {
     double hfk = (double)m->clock / m->htotal;

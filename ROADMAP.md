@@ -509,7 +509,16 @@ Goal: replace mainline `meson_vclk.c` fixed 13-entry HDMI-PLL table with compute
       the T3 live-verified worktree file. MAINTAINERS: To Neil Armstrong
       <neil.armstrong@linaro.org>, Cc dri-devel + linux-amlogic, via drm-misc tree.
       README.md = exact send recipe (fix From/SoB identity first). **Posting = user decision.**
-- [ ] **T5 — docs**: update H5 ceiling map with computed-PLL results.
+- [x] **T5 — docs — DONE 2026-12-10 tick 37**: findings.md §3 annotated as pre-patch
+      behavior + new **§3d post-patch ceiling map** (sweep re-run with parameterised
+      `-DCEIL_KHZ`; pre-patch pass byte-identical to §3c = harness sound). Post-patch
+      (594 MHz cap = highest proven char rate): 3440x1440→108 Hz @589.2 (PLL-bound),
+      QHD→120 @497.5, 21:9FHD→120 @373.1, all ≤FHD/1440²→120 (monitor V-max-bound);
+      std-CVT 1080p@120 = 369.607 MHz now fits (measured, not extrapolated). Honest
+      caveat recorded: >340 MHz DMT-path band needs HDMI2.0 scrambling — VIC 594 proves
+      PHY capability but DMT>340 never live-tested (T3 peaked 319.9 MHz); rows above
+      340 are math-valid, pending supervised probe. Queued QHD@73/21:9FHD@96 confirms
+      declared MOOT (sub-340, far under new ceiling) — replaced by >340 MHz probes.
 - **2026-12-10 13:4x — tick 33: T3-prep — patched kernel deb build RUNNING (board untouched).** Board checked: up 5 h 58 m, same boot, dmesg tail = only the known cosmetic re-probe print; user session may still be live ⇒ supervised-reboot precondition unmet, so T3 itself stays parked. Unblocked the T3 dependency instead: wired the T2 patch into the rouge Armbian tree as `userpatches/kernel/archive/meson64-7.2/0004-drm-meson-allow-od-1-in-HDMI-PLL-computed-path.patch` (plain-diff convention matches 0001–0003), and launched a kernel-only deb build via the proven rootless pattern (`sg disk` + privileged podman debian:trixie; scripts `kernel-build-rouge{.sh,-launch.sh}` in the tree, log `kernel-build.log`). Verified: Armbian reset the worktree and RE-APPLIED 0004 cleanly (od>=1 + od==1 hunks present post-reset), new patch hash **P180f** (≠ Pf800 ⇒ distinct lineage stamp), compile stage entered ~90 s in. NEXT tick: poll build → stage resulting linux-image/dtb/header debs to /root on .197 + keep extlinux revert armed; actual dpkg+reboot only WITH user present (T3 protocol).
 - **2026-12-10 13:2x — tick 32: T2 DONE (offline, board untouched — user desktop session live at 1080p95).** Board checked first: up 5 h 42 m, same boot, dmesg tail = only the known cosmetic re-probe print. Patched `meson_vclk.c` in the rouge 7.2.15 worktree per T1 (od=1 in find_params + od1=od2=1 mapping in generic_set), compile-verified the object in podman (zero warnings), checkpatch 0/0, saved as `patches/0001-drm-meson-allow-od-1-in-HDMI-PLL-computed-path.patch`. KEY FINDING: **CONFIG_DRM_MESON=y** — the ko-swap plan for T3 is impossible on the shipped kernel; live validation needs a patched kernel deb + supervised reboot (traps noted in T3). Patch NOT yet applied to the Armbian userpatches series (that happens with the deb build).
 - **2026-12-10 ~13:57 — T3 GATE CLEARED**: UART wired to rouge-c (ttyUSB0, verified 'aml-rouge-c login:'), user present and expects desktop cycle. T3 APPROVED: build patched deb, install with fallback entry, reboot under serial, test 3440@60 + 1080p@120.
@@ -530,3 +539,20 @@ Goal: replace mainline `meson_vclk.c` fixed 13-entry HDMI-PLL table with compute
   NEXT: T5 (findings.md ceiling-map update with computed-PLL results) — last open item besides
   user-side posting decision + the two queued TEST_ONLY confirmations (QHD@73, 21:9FHD@96)
   when the box is DRM-master-free.
+- **2026-12-10 15:1x — tick 37: T5 DONE — post-patch ceiling map published (findings.md §3d).**
+  Board checked first: .197 up 43 min (same post-T3 boot), hdmi-tx bound, native@55 cmdline
+  intact, dmesg tail = only the known cosmetic re-probe print. User's labwc.service ACTIVE
+  holding DRM master ⇒ >340 MHz probe session (see below) still parked. Offline step: made
+  ceiling_sweep.c ceiling a `-DCEIL_KHZ` parameter, re-ran both passes — pre-patch (297.6)
+  reproduces §3c exactly (harness sound), post-patch (594 = highest char rate PROVEN on this
+  silicon via VIC 4K@60) gives: 3440x1440→**108 Hz @589.198 MHz** (PLL-bound), 2560x1440→120
+  @497.5, 2560x1080→120 @373.1, everything ≤FHD/1440²→120 (monitor V-max binds; PLL
+  effectively gone). std-CVT 1080p@120 measured 369.607 MHz (verbatim kernel generator, not
+  extrapolated — corrected a bad guess mid-tick). KEY CAVEAT documented: TMDS >340 MHz needs
+  HDMI 2.0 scrambling; VIC path proves PHY capability but the DMT path above 340 MHz has
+  never been live-tested (T3 peaked 319.9 MHz) ⇒ §3d rows >340 are math-valid only. The two
+  long-queued TEST_ONLY confirms (QHD@73, 21:9FHD@96) declared MOOT by the new map; replaced
+  by a master-free probe of 3440x1440MR@60 (319.75 EDID-DT#1 already proven) + one >340 row
+  (e.g. 2560x1080@120 @373.1) to test the scrambling question end-to-end. **ALL checklist
+  items H1–H6 + T1–T5 now CLOSED.** Remaining: user-side (H6/T4 posting decision, desktop
+  boot-enable) + the optional >340 MHz scrambling probe when the box is free.
