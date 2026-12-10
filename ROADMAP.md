@@ -142,8 +142,7 @@ ceiling — DONE 2026-12-10 tick 27: full ceiling map in docs/findings.md §3c.
       devices (fe.dai-link-0/1) accept `aplay` streams, rc=0, zero dmesg audio
       errors. Card name "P230-Q200" is a cosmetic DTB leftover (`/proc/device-tree/sound/model`).
       S3422DWG has no speakers (headphone out only) — audibility is a user-side check.
-- [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
-      after H4b boot-verifies, at native 3440x1440@55.
+- [x] **H4c — user eyeball — CONFIRMED 2026-12-10**: user saw console at native 3440x1440 ('blinking cursor'), then labwc desktop 'very smooth' with mouse, then 1080p95 and 1080p120 modes live. Full visual sign-off across boots.
 - [x] **H5 — labwc desktop smoke — PASSED 2026-12-10 tick 19** (details in worklog):
       labwc 0.8.3 + wlr-randr + foot + mesa-utils installed (apt index was stale →
       `apt-get update` first; `eglinfo` pkg does not exist in trixie — use mesa-utils).
