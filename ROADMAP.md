@@ -212,3 +212,10 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   caution; upstream RFC context — no code delta needed from this box).
   NEXT: unchanged — user powers on rouge-c -> ssh -> scripts/h4b-verify.sh -> H4c eyeball;
   if stranded at `=>` -> scripts/uart-rescue.py; H5 labwc smoke after.
+|- **2026-12-10 05:5x — tick 11: board STILL DARK (powered off, 4th tick).** ssh no-route,
+|  both UARTs (ttyUSB0/1) silent to echo-verified CR — same no-power signature as ticks
+|  8/9/10. Nothing remotely actionable. Offline: rescue-channel health re-check —
+|  rouge-tftp container up 2 h, udp :6970 listening, served vmlinuz size intact
+|  (39,066,112 B). All recovery paths remain ready for the moment power returns:
+|  cold boot -> extlinux `video=` path; stranded at `=>` -> uart-rescue.py (crc-sound)
+|  or TFTP. H4b boot-verify + H4c eyeball still await user cold power-on of rouge-c.
