@@ -211,6 +211,10 @@ band is 533–587 MHz. Monitor-side gates (V-max 120 Hz, H 29–200 kHz) do not
 bind anywhere near the PLL edge (82 Hz → 123.9 kHz hfreq).
 Live confirmation of 82-accept/83-reject queued for a master-free window
 (user's labwc holds DRM master; switching his display unsupervised is off-limits).
+**CONFIRMED LIVE 2026-12-10 tick 42** (master-free headless window, TEST_ONLY only,
+no commit): 82 Hz @586864 kHz ACCEPTED / 83 Hz @596385 kHz REJECTED (EINVAL) —
+the offline model predicts the driver's exact acceptance boundary. 586.864 MHz is
+the highest DMT-path pixel clock ever validated on this silicon.
 
 ## 4. Persistence: `video=` cmdline, not EDID override
 

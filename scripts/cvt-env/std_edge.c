@@ -56,6 +56,9 @@ int main(void)
                r, m->clock / 1000.0, hfk / 1000.0,
                pll_ok ? "PLL-OK" : "PLL-OVER",
                h_ok ? "" : " H-RANGE-VIOLATED");
+        printf("   FULL h=%d %d %d %d v=%d %d %d %d flags=0x%x\n",
+               m->hdisplay, m->hsync_start, m->hsync_end, m->htotal,
+               m->vdisplay, m->vsync_start, m->vsync_end, m->vtotal, m->flags);
     }
     return 0;
 }
