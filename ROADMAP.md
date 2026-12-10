@@ -80,7 +80,7 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       IOWR encoding + is REQUIRED before atomic props appear (else 1 prop/obj),
       DRM_MODE_ATOMIC_ALLOW_MODESET=0x0400 (0x0002 is PAGE_FLIP_ASYNC →
       spurious EINVAL), drm_mode_get_property has NO type field on 7.x.
-- [~] **H4b — native mode at boot (persist) — REBUILDED OUT, deployed, boot-verify BLOCKED on user power cycle**:
+- [x] **H4b — native mode at boot (persist) — VERIFIED LIVE 2026-12-10 tick 16** (user cold-booted; details below):
       **No kernel rebuild needed.** Source analysis (7.2 worktree): `video=` cmdline
       modes are injected into probed_modes by `drm_helper_probe_add_cmdline_mode`
       (drm_probe_helper.c:146) and pass meson `mode_valid` normally → boot-time native
@@ -114,6 +114,19 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       first live run. (c) revert = restore extlinux backup.
       NOTE for user: 55Hz native vs 60Hz downscaled-4K is a taste call — one-line
       extlinux edit reverts either way; H4c eyeball covers both.
+      **BOOT-VERIFY RESULT (tick 16, 2026-12-10 ~07:50)**: user cold-booted; board up
+      5 min, kernel 7.2.15-edge, cmdline carries video=HDMI-A-1:3440x1440MR@55.
+      VERDICT: native mode IS live — debugfs dri/0/state: crtc enable=1 active=1
+      mode "3440x1440": 55 292540 kHz, framedur 18.188 ms (=55.0 Hz); fb0 = U:3440x1440p.
+      One anomaly: at 58.8 s a re-probe printed "User-defined mode not supported"
+      (CVT-RB timing 1440 1443 1453 1478) — but it did NOT stick: mode is #1 in
+      card0-HDMI-A-1/modes, a forced re-probe at 846 s (modedump GetConnector)
+      ACCEPTED it (type now includes PREFERRED), zero error signatures. Source
+      check of the reject path (meson_encoder_hdmi_mode_valid → venc supported_mode
+      + vclk_dmt_supported_freq): math says @55 fits (od=2 → m=243 frac=1023, inside
+      GXL m∈[106,247]/frac<1024; S805-only 1.65 GHz limit not applied — soc_id
+      "Unknown"), consistent with the later acceptances. Treat as transient
+      first-EDID-probe artifact; re-watch on next boot.
 - [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
       after H4b boot-verifies, at native 3440x1440@55.
 - [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
@@ -262,3 +275,15 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   py_compile clean. Rescue is now fully self-contained on fatbird: kernel (raw mmc or
   TFTP) + DTB (eMMC or TFTP) + video= bootargs. NEXT: unchanged — user cold power-on ->
   ssh -> scripts/h4b-verify.sh -> H4c eyeball; if stranded at `=>` -> uart-rescue.py.
+- **2026-12-10 07:5x — tick 16: BOARD BACK — H4b boot-verify PASSED.** User cold power-on
+  landed the extlinux `video=` path: uptime 5 min, cmdline carries
+  video=HDMI-A-1:3440x1440MR@55, hdmi-tx bound (v2.01a), 0 bind failures, EDID 256 B.
+  debugfs state: CRTC active at "3440x1440" 55 292540 kHz (framedur 18.188 ms), fb0
+  U:3440x1440p — **native ultrawide mode running at boot, no 4K fallback**. Anomaly
+  investigated: one-shot "User-defined mode not supported" at 58.8 s — proven transient
+  (mode #1 in connector list; forced re-probe via modedump accepted it, PREFERRED set;
+  dmesg clean; source math confirms @55 inside the DMT PLL window, S805-only 1.65 GHz
+  limit not applicable — soc_id "Unknown"). Rescue channels (TFTP container, uart-rescue)
+  no longer needed this cycle. NEXT: H4c user eyeball (is the S3422DWG actually showing
+  the picture at native 55 Hz — kernel state proves output timing, not sync lock);
+  then H5 labwc smoke; re-watch the 58.8 s message on next boot.
