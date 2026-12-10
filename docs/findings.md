@@ -1,4 +1,4 @@
-# GXLX2 (S905W) HDMI on mainline — field findings (aml-rouge-c, 2026-12-10)
+# S905L2 (GXLX2) HDMI on mainline — field findings (aml-rouge-c, 2026-12-10)
 
 Status: **HDMI fully working** on kernel 7.2.15-edge with the rouge DTB — EDID read,
 native 3440x1440@55 running at boot via `video=` (boot-verified tick 16, stable >1 h
@@ -246,7 +246,7 @@ Upstream RFC "drm/meson: add HDMI support for GXLX2" (2026-07, zinan@mieulab)
 depends on the DW-HDMI regmap-range fix; the rouge tree carries both. Everything in
 §1–§4 is consistent with that RFC's approach — no delta to post from this box beyond
 confirmation that the quirk path holds 594 MHz real-world output on a generic
-S905W/GXLX2 TV box. (Posting = user decision.)
+S905L2 (GXLX2) TV box. (Posting = user decision.)
 
 ## 7. HDMI audio (tick 17)
 

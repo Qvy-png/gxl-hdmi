@@ -19,7 +19,7 @@ ceiling — DONE 2026-12-10 tick 27: full ceiling map in docs/findings.md §3c.
 - [x] **H1 — diagnose the -19** (superseded by the CLOSED entry below):
       is hdmi-tx node disabled/missing in the deployed DTB, or a
       failed dependency (supply/clocks/regmap-range)? Compare live /proc/device-tree vs
-      the rouge board DTS (aml-q96x-rouge lineage — this box runs the rouge image, DTB
+      the rouge board DTS (aml-rouge-291 lineage — this box runs the rouge image, DTB
       meson-gxl-s905w-x96w-ish). ~~Ground truth: the box's OWN Android DTB in
       ~/Code/tvbox-extract/emmc_full_backup.img~~ — FALSE PREMISE: the dump's boot
       partition is keyman-encrypted, vendor DTBs are NOT extractable from it

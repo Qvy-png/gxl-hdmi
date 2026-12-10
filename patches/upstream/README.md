@@ -42,5 +42,5 @@ The DMT computed path's ~297.6 MHz ceiling came from the divider search never
 trying od=1; od1=od2=1 is proven hardware (the 594 MHz VIC entry runs it on
 shipping panels). After the patch the computed ceiling rises to ~595 MHz;
 3440x1440@60 (311.96/319.75 MHz) and every previously accepted mode keep
-identical od/m/frac (od=1 is tried last). Tested on GXLX2/S905W +
+identical od/m/frac (od=1 is tried last). Tested on GXLX2/S905L2 +
 DW-HDMI v2.01a + DELL S3422DWG.

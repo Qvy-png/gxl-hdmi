@@ -22,7 +22,7 @@ otherwise silently program char = VCO/2 for od=1 (latent bug,
 unreachable before this change). This raises the computed-path ceiling
 to ~595 MHz, matching the hardware.
 
-Tested on an Amlogic GXLX2 (S905W) box, DW-HDMI v2.01a output, driving
+Tested on an Amlogic S905L2 (GXLX2) box, DW-HDMI v2.01a output, driving
 a DELL S3422DWG monitor:
 
   mode                    pixel clock   before    after

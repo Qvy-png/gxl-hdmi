@@ -16,7 +16,7 @@ the od -> (od1, od2) mapping in generic_set(), which would otherwise
 silently misprogram od=1 as char = VCO/2 (latent bug, unreachable
 before the first hunk).
 
-Measured on an Amlogic GXLX2 (S905W) box, DW-HDMI v2.01a output, driving
+Measured on an Amlogic S905L2 (GXLX2) box, DW-HDMI v2.01a output, driving
 a DELL S3422DWG ultrawide; before/after mode table in the commit message.
 
 qvy
