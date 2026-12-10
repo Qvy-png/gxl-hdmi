@@ -178,9 +178,21 @@ def main():
         exts = extents_of(u, vi)
         print("extents:", exts)
     load_verified(u, host, exts)
-    # DTB via ext4load (small read, always OK)
+    # DTB via ext4load (small read, always OK); TFTP fallback if even that flakes.
+    # Staged fallback: /home/qvy/tftp/rouge-c/rouge-c-tftp.dtb — Pf800 rouge DTB with
+    # /cpu-boost status=disabled baked in (matches the on-board fix; sha256
+    # 9e45a30599f1f74ca1c8f8d8d2c1bb6c2254f78a400d6c9372dd3d2f06243d2d).
+    dtb_ok = False
     out = u.cmd(f"ext4load mmc 2:1 {hex(FDTADDR)} {DTB_PATH}")
-    assert "bytes read" in out, "DTB load failed: " + out[-150:]
+    if "bytes read" in out:
+        dtb_ok = True
+    else:
+        print("ext4load DTB failed -> TFTP fallback (needs live PHY)")
+        u.cmd("setenv ipaddr 192.168.1.197; setenv serverip 192.168.1.90; "
+              "setenv netmask 255.255.255.0; setenv tftpdstp 6970")
+        out = u.cmd(f"tftpboot {hex(FDTADDR)} rouge-c-tftp.dtb", timeout=60)
+        dtb_ok = "bytes read" in out
+    assert dtb_ok, "DTB load failed (ext4load + tftp): " + out[-150:]
     u.cmd(f"setenv bootargs {BOOTARGS}")
     if a.no_boot:
         print("loaded + verified, not booting (--no-boot)"); return

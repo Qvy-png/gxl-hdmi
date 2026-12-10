@@ -250,3 +250,15 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   H6 drafted, mode envelope computed; loop is purely power-gated now.
   NEXT: user cold power-on -> ssh -> scripts/h4b-verify.sh -> H4c eyeball; if stranded
   at `=>` -> scripts/uart-rescue.py; H5 labwc smoke after.
+- **2026-12-10 07:2x — tick 15: board STILL DARK (powered off, 7th tick).** ssh no-route,
+  ARP incomplete, both UARTs silent to echo-verified CR — same no-power signature;
+  rouge-tftp container up 4 h. Offline step: **closed the last single-point-of-failure in
+  the UART rescue chain — the DTB.** It was loaded ONLY via ext4load from the degraded
+  eMMC. Staged `rouge-c-tftp.dtb` on the TFTP server: Pf800 rouge DTB extracted from the
+  deb, `/cpu-boost status=disabled` baked in via fdtput (podman debian:trixie; the deb
+  ships it WITHOUT the property = boost-enabled, so a naive stage would have re-bricked
+  boot at login), sha256 9e45a305…, TFTP fetch verified byte-exact. uart-rescue.py now
+  falls back ext4load→tftpboot for the DTB (auto-sets ipaddr/serverip/tftpdstp);
+  py_compile clean. Rescue is now fully self-contained on fatbird: kernel (raw mmc or
+  TFTP) + DTB (eMMC or TFTP) + video= bootargs. NEXT: unchanged — user cold power-on ->
+  ssh -> scripts/h4b-verify.sh -> H4c eyeball; if stranded at `=>` -> uart-rescue.py.
