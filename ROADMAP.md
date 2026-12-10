@@ -135,7 +135,22 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
       S3422DWG has no speakers (headphone out only) — audibility is a user-side check.
 - [ ] **H4c — user eyeball**: confirm picture on screen at 4K (last known good boot) and,
       after H4b boot-verifies, at native 3440x1440@55.
-- [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
+- [x] **H5 — labwc desktop smoke — PASSED 2026-12-10 tick 19** (details in worklog):
+      labwc 0.8.3 + wlr-randr + foot + mesa-utils installed (apt index was stale →
+      `apt-get update` first; `eglinfo` pkg does not exist in trixie — use mesa-utils).
+      `deploy/labwc-smoke.service` (skill PAMName/tty7/chvt pattern) starts clean;
+      compositor reads EDID (Dell S3422DWG make/model/serial via wlr-randr); came up at
+      4K (EDID preferred — the known 1GB-box trap) → runtime-pinned to 3440x1440@54.98
+      via `wlr-randr --output HDMI-A-1 --mode 3440x1440@54.98Hz` (0.4.1 syntax: rate
+      goes INSIDE --mode, no --rate flag). Phantom connector `Unknown-1` (unnamed DRM
+      conn, 720x576 PAL preferred) appears in labwc — disabled, autostart keeps it off.
+      GPU proof: es2gears_wayland → devfreq 125→744 MHz (es2_info can't attach:
+      "couldn't open display (null)" — headless EGL limitation, not a stack gap).
+      foot launches (benign XDG-toplevel-icon warning only). Teardown: `systemctl stop`
+      reaps labwc (ExecStopPost pkill), fbcon restored at native 3440x1440@55
+      (debugfs crtc mode + fb0 U:3440x1440p), mem back to 232 MB used.
+      Persistent pin: /home/qvy/.config/labwc/autostart (pin + Unknown-1 off).
+      Desktop is OPT-IN: `systemctl start labwc-smoke` (not enabled at boot).
 - [~] **H6 — report + upstream delta — DRAFTED 2026-12-10 tick 10** as docs/findings.md
       (§1 -19 root cause = stale pair, §2 594 MHz quirk proof, §3 PLL ceiling math,
       §4 video= persistence, §5 EDID parser caution, §6 upstream context: no delta
@@ -318,3 +333,19 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
   renderD128 present ⇒ H5 labwc prerequisites on the display/GPU side are satisfied.**
   NEXT: H4c user eyeball (only remaining gate to "done"); H5 labwc smoke is ready to run on
   request; loop otherwise power-event-gated.
+- **2026-12-10 09:1x — tick 19: H5 labwc smoke PASSED (desktop layer fully working).**
+  Board live 1 h 27 min at start (same boot — native 3440x1440@55 console still holding).
+  Installed labwc 0.8.3/wlr-randr 0.4.1/foot 1.21/mesa-utils (needed `apt-get update` —
+  stale index 404s; `eglinfo` not in trixie). Deployed `deploy/labwc-smoke.service`
+  (skill PAMName/TTYPath=/dev/tty7/chvt pattern + ExecStopPost pkill reaper).
+  Results: labwc owns DRM master, EDID surfaces correctly (Dell S3422DWG + serial);
+  initial mode 4K@60 (EDID preferred trap) → runtime-pinned 3440x1440@54.98 via
+  wlr-randr (`--mode WxH@RHz` syntax — no `--rate` flag in 0.4.1); phantom `Unknown-1`
+  connector (720x576) disabled; lima GPU rendering PROVEN (devfreq 125→744 MHz under
+  es2gears_wayland); foot terminal launches clean. Teardown verified: stop reaps labwc,
+  fbcon back at native (crtc "3440x1440": 55 292540, fb0 U:3440x1440p), 232 MB used.
+  Autostart pin persisted (~/.config/labwc/autostart). Desktop left OPT-IN (service not
+  enabled) — console remains the boot state for H4c eyeball. Scripts: h5-verify.sh,
+  h5-probe.sh, h5-final.sh. NEXT: H4c user eyeball is the ONLY gate left to "done"
+  (console native@55 + optional `systemctl start labwc-smoke` desktop view); H6 posting
+  awaits user decision.

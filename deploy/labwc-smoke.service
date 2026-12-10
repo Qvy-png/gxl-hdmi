@@ -1,0 +1,21 @@
+[Unit]
+Description=GXLX2 HDMI labwc smoke desktop (H5)
+After=systemd-user-sessions.service getty@tty7.service
+Conflicts=getty@tty7.service
+
+[Service]
+User=qvy
+PAMName=login
+TTYPath=/dev/tty7
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+ExecStartPre=+chvt 7
+ExecStart=/usr/bin/labwc
+# PAMName moves the tree into the session scope; stop only reaps the wrapper.
+ExecStopPost=+pkill -TERM -u qvy -x labwc
+ExecStopPost=+pkill -TERM -u qvy -x foot
+ExecStopPost=+chvt 1
+
+[Install]
+WantedBy=multi-user.target
