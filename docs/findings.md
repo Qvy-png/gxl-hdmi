@@ -179,6 +179,20 @@ Two findings from the post-patch ultrawide bisect on the user's live desktop
    This settles the §3d scrambling caveat on the driver side: the DMT path
    above 340 MHz commits cleanly on this PHY (monitor sync implied by the
    session persisting; formal eyeball = user-side).
+   **SCDC compliance analysis (tick 41):** the link runs UNSCRAMBLED and this
+   is spec-permissive, not spec-compliant. The monitor's HF-VSDB
+   (`03 0c 00 10 00 38 3c` in data/edid-s3422dwg.bin) has
+   Max_TMDS_char_rate=0 and no SCDC-present bit — the sink never declares
+   HDMI 2.0 support on this input. Mainline `dw_hdmi_support_scdc()`
+   (dw-hdmi.c L1385) requires `display->hdmi.scdc.supported`, so the driver
+   correctly writes no SCDC registers and the TMDS char rate is emitted raw.
+   HDMI 2.0 § mandates scrambling above 340 MHz; the S3422DWG locks and
+   syncs anyway (user chose 75 Hz as his default and works on it daily —
+   de-facto eyeball). Consequence for upstream framing: the od=1 patch must
+   NOT be advertised as enabling a compliant >340 MHz band — that needs a
+   sink advertising SCDC plus driver SCDC writes (separate concern, dw-hdmi
+   core). What IS proven: the GXL PHY + meson_vclk generate and sustain
+   532.75 MHz DMT-path output; sink tolerance decides the picture.
 2. **Exact validator edge = 82 Hz (std-CVT path).** Source audit:
    `meson_venc_hdmi_supported_mode` (7.2 tree, L865) has NO clock gate at all
    — only hdisplay∈[400,3840], vdisplay∈[480,2160], no-interlace/3D flags.
