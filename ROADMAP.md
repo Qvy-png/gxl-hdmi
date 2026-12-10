@@ -43,11 +43,24 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 - [ ] **H2 — fix the DT** (board dts or rouge dts delta), rebuild DTB only (fast, no full
       kernel), deploy per LIVE-DEPLOY RULE: test via u-boot-loadable /tmp DTB or keep
       .orig backup of the flashed one — never brick the boot path; verify boot landed.
-- [ ] **H3 — EDID + modes**: `cat /sys/class/drm/card*/EDID` decode (parse in python),
-      `modetest -c` connector mode list; confirm native resolution of attached monitor.
-- [ ] **H4 — mode validation**: drive native mode; test higher modes up to the GXL TMDS
-      ceiling; record what meson_venc PLL table accepts vs rejects (this feeds the
-      known ">221MHz non-EDID refusal" note).
+- [x] **H3 — EDID + modes — DONE 2026-12-10 tick 4** (board live, uptime 13min):
+      EDID read via `/sys/class/drm/card0-HDMI-A-1/edid` — 256 B, both block checksums
+      valid. Monitor: **DELL S3422DWG** (34" ultrawide, serial 7LNYS63, EDID 1.3 + CEA
+      ext, physical 800x330mm, range V48-120Hz / H29-200kHz / max-pclk 600 MHz).
+      Kernel parsed **28 modes** (scripts/modedump.py = raw DRM ioctl dump, no libdrm
+      needed on the box): top = 3840x2160@60 **594 MHz** ×2 + @50, 2560x1440@60,
+      full 1080p/720p/VESA set. **Console ACTIVE at 3840x2160@60** (debugfs
+      d0100000.vpu/state: crtc enable=1 active=1, fbcon plane 3840x2160) — the GXLX2
+      quirk path drives the 594 MHz (2×297) bucket for real. FINDING: no mode carries
+      PREFERRED and **3440x1440 (panel native) is absent from the EDID entirely**
+      (byte-searched all plausible pclk/hactive encodings — the monitor presents a
+      16:9 EDID profile on this input; likely a monitor-side HDMI EDID profile quirk,
+      not a driver bug). Artifacts: data/edid-s3422dwg.bin, data/h3-kernel-modes.txt.
+- [ ] **H4 — mode validation**: 594 MHz already proven live (see H3). Remaining:
+      try 3440x1440@60 CVT-RB mode via DRM MODE_ADD_MODE + probe (needs ctypes ioctl
+      ext of modedump.py), and confirm with the user that the picture is actually on
+      screen (state says active; user eyeball = final proof). Record meson_venc PLL
+      accepts/rejects.
 - [ ] **H5 — (optional) labwc desktop smoke** on the box (skill wayland-lima-desktop ref).
 - [ ] **H6 — report + upstream delta**: findings as a clean DT/driver note; posting = user
       decision only.
@@ -74,3 +87,4 @@ labwc desktop). Stretch: document max TMDS mode vs the meson_venc fixed-PLL ceil
 
 ## Worklog
 - **2026-12-09 ~23:55 — BOARD RECOVERED via UART (manual session, not a tick).** Root causes of the dark spell: (1) cpu-boost 1632 MHz hard-hangs this chip ~1 s after login (hrtimer WARNING CPU#3) — FIXED: /cpu-boost status=disabled in both on-disk DTBs (.bak kept), board now SCP-safe 1200 MHz; (2) eMMC flaky big-reads at u-boot (`mmc fail to send stop cmd`) strand the autoboot — manual ext4load retries succeed; recipe in skill amlogic-tvbox-bringup §Console+manual-boot. **Current live state: kernel 7.2.15-edge, card0-HDMI-A-1 BOUND, 0 bind failures — the -19 bug is already dead thanks to the Pf800 DTBs.** Booted WITHOUT initrd via booti (root=mmcblk1p1 direct). CAUTION for ticks: any cold start may strand the board at `=>` again (flaky eMMC) — avoid cycling power unless the user is at the box with UART; if stranded, the manual-boot recipe applies (console=ttyAML0!). Next real step = H3: EDID read + native mode list on the bound connector.
+- **2026-12-10 01:18 — tick 4: H3 COMPLETE.** Board live (uptime 13 min, kernel 7.2.15-edge, hdmi-tx bound at da800000 — DW HDMI v2.01a detected). EDID 256 B valid checksums → DELL S3422DWG 34" ultrawide (800x330mm, V48-120Hz, max-pclk 600MHz). Built scripts/modedump.py (raw DRM ioctl ctypes dump — box has no gcc/libdrm-dev): 28 modes, top 3840x2160@60 @ **594 MHz TMDS**, and debugfs state proves the **fbcon console is ACTIVE on HDMI at 3840x2160@60** — GXLX2 quirk path drives the 2×297 bucket for real, no mode-set needed. Two findings: (a) no PREFERRED mode flag → EDID's first detailed timing unusable by the kernel parser; (b) **3440x1440 native is absent from the EDID** (exhaustive byte-search of pclk/hactive encodings) — monitor presents a 16:9 profile on this input, so "correct native mode" is a monitor-settings question (check OSD for HDMI EDID version/profile), not a driver gap. H4 shrinks to: optional CVT 3440x1440 modeadd + user visual confirmation. NEXT: ask user to confirm picture on screen; then H4 modeadd experiment or H5 labwc smoke.
