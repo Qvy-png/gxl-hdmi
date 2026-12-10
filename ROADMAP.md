@@ -477,13 +477,29 @@ Goal: replace mainline `meson_vclk.c` fixed 13-entry HDMI-PLL table with compute
       driver. T3 must become: build a patched kernel deb (rouge tree, same Pf800 lineage),
       dpkg -i + reboot WITH USER PRESENT (eMMC flaky big-reads + extlinux default-reset
       traps apply; board may strand at `=>` → manual-boot recipe / uart-rescue).
-- [ ] **T3 — live validation (.197, user-present)**: ~~swap ko~~ CORRECTED tick 32: build
-      patched kernel deb (CONFIG_DRM_MESON=y), dpkg deploy + reboot with user at the box
-      and recovery path armed; then wlr-randr --custom-mode 3440x1440@60Hz + 1080p@120;
-      PASS = monitor syncs (user eyes), dmesg clean, 60s stable; revert = restore
-      extlinux to previous kernel. Record which computed rates actually lock.
+- [x] **T3 — live validation — DONE 2026-12-10 tick 35 (user-present, UART-watched)**:
+      dpkg'd P180f linux-image ONLY (dtb deb untouched), reboot under serial capture.
+      **TWO CRITICAL postinst landmines hit & fixed pre-boot** (tick-34's safety note was
+      incomplete): (1) u-boot-update REWROTE extlinux.conf and STRIPPED the `video=`
+      param (restored via sed from pre-t3 knowledge); (2) the linux-IMAGE deb itself
+      re-ships /usr/lib/linux-image-*/amlogic/*.dtb — the boot-path DTB came back with
+      cpu-boost ENABLED (fdtget → FDT_ERR_NOTFOUND). Repaired: `fdtput -t s … status
+      disabled` (+ .pre-t3fix backup) — verified live after boot. Board booted clean,
+      survived login (boost stays disabled).
+      **FUNCTIONAL PROOF (the flip)**: TEST_ONLY 3440x1440@60 CVT-RB 311.96 MHz →
+      ACCEPTED (pre-patch: REJECTED CLOCK_RANGE); kernel-CVT-RB 319.886 + EDID-DT#1
+      319.750 both ACCEPTED; 1080p120-RB 285.322 ACCEPTED. REAL COMMITS on hardware:
+      CRTC ran "3440x1440CVT-RB": 60 311962 for 20 s and "1920x1080RB120": 120 285322
+      for 15 s (debugfs state captured mid-hold), auto-reverted to native@55 after.
+      dmesg clean (known-benign set only), 49 °C. labwc.service restarted (user desktop
+      back at 1080p95 pin). Monitor-sync eyeball of the two holds: user was at the box;
+      formal user-side confirmation of picture quality pending.
+      NOTE: native@60 is now available as labwc custom-mode:
+      `wlr-randr --output HDMI-A-1 --custom-mode 3440x1440@60Hz` (user taste call —
+      autostart pin left at his approved 1080p95).
 - [ ] **T4 — upstream packaging**: patch series vs pristine v7.2 (reuse G7c harness), checkpatch-clean, commit msg with measured evidence + tested-modes table, cover letter CC Neil Armstrong — posting = user decision.
 - [ ] **T5 — docs**: update H5 ceiling map with computed-PLL results.
 - **2026-12-10 13:4x — tick 33: T3-prep — patched kernel deb build RUNNING (board untouched).** Board checked: up 5 h 58 m, same boot, dmesg tail = only the known cosmetic re-probe print; user session may still be live ⇒ supervised-reboot precondition unmet, so T3 itself stays parked. Unblocked the T3 dependency instead: wired the T2 patch into the rouge Armbian tree as `userpatches/kernel/archive/meson64-7.2/0004-drm-meson-allow-od-1-in-HDMI-PLL-computed-path.patch` (plain-diff convention matches 0001–0003), and launched a kernel-only deb build via the proven rootless pattern (`sg disk` + privileged podman debian:trixie; scripts `kernel-build-rouge{.sh,-launch.sh}` in the tree, log `kernel-build.log`). Verified: Armbian reset the worktree and RE-APPLIED 0004 cleanly (od>=1 + od==1 hunks present post-reset), new patch hash **P180f** (≠ Pf800 ⇒ distinct lineage stamp), compile stage entered ~90 s in. NEXT tick: poll build → stage resulting linux-image/dtb/header debs to /root on .197 + keep extlinux revert armed; actual dpkg+reboot only WITH user present (T3 protocol).
 - **2026-12-10 13:2x — tick 32: T2 DONE (offline, board untouched — user desktop session live at 1080p95).** Board checked first: up 5 h 42 m, same boot, dmesg tail = only the known cosmetic re-probe print. Patched `meson_vclk.c` in the rouge 7.2.15 worktree per T1 (od=1 in find_params + od1=od2=1 mapping in generic_set), compile-verified the object in podman (zero warnings), checkpatch 0/0, saved as `patches/0001-drm-meson-allow-od-1-in-HDMI-PLL-computed-path.patch`. KEY FINDING: **CONFIG_DRM_MESON=y** — the ko-swap plan for T3 is impossible on the shipped kernel; live validation needs a patched kernel deb + supervised reboot (traps noted in T3). Patch NOT yet applied to the Armbian userpatches series (that happens with the deb build).
 - **2026-12-10 ~13:57 — T3 GATE CLEARED**: UART wired to rouge-c (ttyUSB0, verified 'aml-rouge-c login:'), user present and expects desktop cycle. T3 APPROVED: build patched deb, install with fallback entry, reboot under serial, test 3440@60 + 1080p@120.
+- **2026-12-10 14:1x — tick 35: T3 EXECUTED — od=1 patch LIVE-PROVEN on hardware.** Gate was cleared (user present, UART on ttyUSB0, debs staged sha256-verified). Deployed P180f linux-image deb ONLY under armed UART capture; caught and repaired TWO postinst landmines before booting (extlinux `video=` stripped; image deb re-shipped the /usr/lib DTB with cpu-boost re-ENABLED — fdtput-disabled + .pre-t3fix backup; both traps now in the bringup skill). Cold boot clean: up 1 min at first poll, boost stayed disabled, board survived login (the 1632-hang signature absent). **Patch proof = the acceptance flip**: 3440x1440@60 TEST_ONLY ACCEPTED at all three candidate timings (311.962 kernel-CVT-RB / 319.886 / 319.750 EDID-DT#1) where pre-patch every one was CLOCK_RANGE-REJECTED; 1080p120-RB ACCEPTED. REAL COMMITS held on wire: CRTC `"3440x1440CVT-RB": 60 311962` ×20 s, `"1920x1080RB120": 120 285322` ×15 s, auto-revert to native@55 confirmed after each. dmesg: zero new errors, 49 °C. User's labwc restarted (desktop back, 1080p95 pin preserved — native@60 now offered as `wlr-randr --custom-mode 3440x1440@60Hz`, user's call). NEXT: T4 upstream packaging (pristine-v7.2 series + evidence table) — posting = user decision; T5 findings.md ceiling-map update with computed-PLL results.

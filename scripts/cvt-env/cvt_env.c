@@ -71,8 +71,9 @@ int main(void) {
                    cand[i].note[0] ? "   [" : "");
             if (cand[i].note[0]) printf("%s]", cand[i].note);
             printf("\n");
-            if (rb && cand[i].w == 1920 && cand[i].h == 1080 && cand[i].r == 120)
-                printf("FULL-TIMING 1920x1080@120 CVT-RB: clk=%d h=%d %d %d %d v=%d %d %d %d\n",
+            if (rb)
+                printf("FULL-TIMING %dx%d@%d CVT-RB: clk=%d h=%d %d %d %d v=%d %d %d %d\n",
+                       cand[i].w, cand[i].h, cand[i].r,
                        m->clock, m->hdisplay, m->hsync_start, m->hsync_end, m->htotal,
                        m->vdisplay, m->vsync_start, m->vsync_end, m->vtotal);
         }
