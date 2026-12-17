@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manual boot of rouge-c from u-boot over UART, with size-verified retries."""
+"""Manual boot of board-C from u-boot over UART, with size-verified retries."""
 import sys, time, serial
 
 PORT = "/dev/ttyUSB0"
@@ -54,7 +54,7 @@ fr = addrs.get("fdt_addr_r", "0x20000000")
 
 VML = "/boot/vmlinuz-7.2.15-edge-meson64"
 INI = "/boot/uInitrd-7.2.15-edge-meson64"
-DTB = "/usr/lib/linux-image-7.2.15-edge-meson64/amlogic/meson-gxlx2-s905w-q96x-rouge.dtb"
+DTB = "/usr/lib/linux-image-7.2.15-edge-meson64/amlogic/meson-gxlx2-s905w-q96x-board.dtb"
 
 print("== kernel ==")
 if not load(s, kr, VML, KSIZE): print("KERNEL LOAD FAILED"); sys.exit(1)

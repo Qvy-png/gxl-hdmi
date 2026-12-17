@@ -1,7 +1,7 @@
 #!/bin/sh
 # H5 final: kernel-side proof of runtime mode-set, then restore console
 echo "== foot proc check =="
-pgrep -ax foot; ls -la /home/qvy/foot.log
+pgrep -ax foot; ls -la ~/foot.log
 echo "== kernel CRTC state (should be 3440x1440 now) =="
 grep -A4 "crtc-[0-9]" /sys/kernel/debug/dri/0/state | grep -E "crtc-|mode|enable|active" | head -8
 echo "== connector status =="

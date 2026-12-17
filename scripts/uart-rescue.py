@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rouge-c UART rescue: load kernel from degraded eMMC via raw mmc reads + CRC verify.
+"""board-C UART rescue: load kernel from degraded eMMC via raw mmc reads + CRC verify.
 
 Why: warm-boot sessions can strand the board at u-boot with BOTH channels degraded:
 PHY stall (no TFTP) and fs_devread multi-block failures (ext4load of vmlinuz/uInitrd
@@ -12,13 +12,13 @@ PROBABILISTIC at big sizes (32MB read passed twice then failed once) — so:
   4. booti WITHOUT initrd (rootfs drivers built-in; root=/dev/mmcblk1p1).
 
 Usage: PYTHONPATH=~/.local/lib/python3.15/site-packages python3 uart-rescue.py \
-        --vmlinuz /home/qvy/tftp/rouge-c/vmlinuz [--port /dev/ttyUSB0] [--no-boot]
+        --vmlinuz ~/tftp/board-C/vmlinuz [--port /dev/ttyUSB0] [--no-boot]
 Precondition: board at `=>` prompt (interrupt autoboot first). Console = ttyAML0.
 """
 import argparse, json, re, struct, sys, time, zlib
 import serial
 
-PART = 32768          # MBR part1 start LBA (proven on rouge-c)
+PART = 32768          # MBR part1 start LBA (proven on board-C)
 BS = 4096             # ext4 block size
 IPG = 8080            # s_inodes_per_group
 ISIZE = 256           # s_inode_size
@@ -28,7 +28,7 @@ KADDR = 0x08080000    # kernel_addr_r
 FDTADDR = 0x08008000  # fdt_addr_r
 CHUNK_BLOCKS = 512    # 2 MiB per raw read
 VM_NAME = "vmlinuz-7.2.15-edge-meson64"
-DTB_PATH = "/boot/dtb/amlogic/meson-gxlx2-s905w-q96x-rouge.dtb"
+DTB_PATH = "/boot/dtb/amlogic/meson-gxlx2-s905w-q96x-board.dtb"
 BOOTARGS = ("root=/dev/mmcblk1p1 rw rootwait console=ttyAML0,115200n8 loglevel=7 "
             "video=HDMI-A-1:3440x1440MR@55")
 
@@ -158,7 +158,7 @@ def load_verified(u, host_bytes, exts, retries=6):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--vmlinuz", default="/home/qvy/tftp/rouge-c/vmlinuz")
+    ap.add_argument("--vmlinuz", default="~/tftp/board-C/vmlinuz")
     ap.add_argument("--port", default="/dev/ttyUSB0")
     ap.add_argument("--no-boot", action="store_true")
     ap.add_argument("--extents", help="cached extents json {size, extents}")
@@ -179,7 +179,7 @@ def main():
         print("extents:", exts)
     load_verified(u, host, exts)
     # DTB via ext4load (small read, always OK); TFTP fallback if even that flakes.
-    # Staged fallback: /home/qvy/tftp/rouge-c/rouge-c-tftp.dtb — Pf800 rouge DTB with
+    # Staged fallback: ~/tftp/board-C/board-C-tftp.dtb — Pf800 board DTB with
     # /cpu-boost status=disabled baked in (matches the on-board fix; sha256
     # 9e45a30599f1f74ca1c8f8d8d2c1bb6c2254f78a400d6c9372dd3d2f06243d2d).
     dtb_ok = False
@@ -188,9 +188,9 @@ def main():
         dtb_ok = True
     else:
         print("ext4load DTB failed -> TFTP fallback (needs live PHY)")
-        u.cmd("setenv ipaddr 192.168.1.197; setenv serverip 192.168.1.90; "
+        u.cmd("setenv ipaddr board-C; setenv serverip workstation; "
               "setenv netmask 255.255.255.0; setenv tftpdstp 6970")
-        out = u.cmd(f"tftpboot {hex(FDTADDR)} rouge-c-tftp.dtb", timeout=60)
+        out = u.cmd(f"tftpboot {hex(FDTADDR)} board-C-tftp.dtb", timeout=60)
         dtb_ok = "bytes read" in out
     assert dtb_ok, "DTB load failed (ext4load + tftp): " + out[-150:]
     u.cmd(f"setenv bootargs {BOOTARGS}")

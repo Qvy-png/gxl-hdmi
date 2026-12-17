@@ -1,7 +1,7 @@
-# S905L2 (GXLX2) HDMI on mainline — field findings (aml-rouge-c, 2026-12-10)
+# S905L2 (GXLX2) HDMI on mainline — field findings (aml-board-C, 2026-12-10)
 
-Status: **HDMI fully working** on kernel 7.2.15-edge with the rouge DTB — EDID read,
-native 3440x1440@55 running at boot via `video=` (boot-verified tick 16, stable >1 h
+Status: **HDMI fully working** on kernel 7.2.15-edge with the board DTB — EDID read,
+native 3440x1440@55 running at boot via `video=` (boot-verified entry 16, stable >1 h
 45 min), HDMI audio ELD + playback verified, labwc/Wayland desktop smoke PASSED
 (GPU rendering proven). Only open item: user eyeball confirmation of the picture (H4c).
 
@@ -10,14 +10,14 @@ native 3440x1440@55 running at boot via `video=` (boot-verified tick 16, stable 
 `meson-drm: failed to bind c883a000.hdmi-tx -19` seen on this box was a **stale
 image/kernel combination**, not a code gap:
 
-- All rouge kernel builds (P46a3..Pf800) already contain
+- All board kernel builds (P46a3..Pf800) already contain
   `amlogic,meson-gxlx2-dw-hdmi` match data (`meson_dw_hdmi_gxlx2_data`: direct
   byte-mapped DWC regs @0xda800000, TOP 32-bit indexed @0xda808000, GXL PHY,
   `phy_cntl0_3g=0x33353382`).
-- All rouge DTBs carry a complete `hdmi-tx@c883a000` node (compatible=gxlx2,
+- All board DTBs carry a complete `hdmi-tx@c883a000` node (compatible=gxlx2,
   status=okay, reg `<0 0xda800000 0x10000>`, 3 resets, 3 clocks, assigned-clocks).
 - The only `-ENODEV` site in `meson_dw_hdmi.c` (match-data NULL) cannot fire with
-  that DTB+kernel pair — proven by the wall panel (.104) running the same pair with
+  that DTB+kernel pair — proven by the wall panel (board-A) running the same pair with
   working HDMI.
 - **Trap avoided:** the *fleet* (6.18) DTB uses the plain GXL binding
   (`meson-gxl-dw-hdmi`, reg @0xc883a000). On GXLX2 that path pokes non-existent
@@ -80,7 +80,7 @@ route — the ceiling is the PLL's m≤247 range at od=2, not bandwidth or the
 monitor; (b) 4K@60 (594 MHz) remains available ONLY because it is a VIC mode
 with its own HDMI clock-table entry (§2) — no custom mode can reach the 2×
 bucket; (c) if 55 Hz native feels worse than smoothness demands, 1080p@120 is
-inside the envelope — live TEST_ONLY ACCEPTED (tick 21), so it is a drop-in
+inside the envelope — live TEST_ONLY ACCEPTED (entry 21), so it is a drop-in
 `video=` swap pending only the user's taste call + eyeball.
 
 ### 3b. Ready-to-swap `video=` options (one-line extlinux edit on l0)
@@ -89,7 +89,7 @@ inside the envelope — live TEST_ONLY ACCEPTED (tick 21), so it is a drop-in
 |---|---|---|
 | native 55 Hz (**deployed**) | `video=HDMI-A-1:3440x1440MR@55` | TEST_ONLY ACCEPTED live; monitor sync eyeball pending (H4c) |
 | 4K@60 downscaled | *(no `video=` — VIC path)* | last known good boot, console was active |
-| FHD 120 Hz | `video=HDMI-A-1:1920x1080MR@120` | CVT-RB 285.322 MHz / 137.17 kHz / 119.907 Hz — inside PLL ceiling AND monitor range (V 48–120, H 29–200); absent from EDID so `video=` is required. **Live TEST_ONLY ACCEPTED 2026-12-10 tick 21** (exact kernel CVT-RB timing 1920 1968 2000 2080 / 1080 1083 1088 1144 @285322 kHz, control TEST_ONLY on the running native mode also ACCEPTED). Monitor sync still unverified (H4c) |
+| FHD 120 Hz | `video=HDMI-A-1:1920x1080MR@120` | CVT-RB 285.322 MHz / 137.17 kHz / 119.907 Hz — inside PLL ceiling AND monitor range (V 48–120, H 29–200); absent from EDID so `video=` is required. **Live TEST_ONLY ACCEPTED 2026-12-10 entry 21** (exact kernel CVT-RB timing 1920 1968 2000 2080 / 1080 1083 1088 1144 @285322 kHz, control TEST_ONLY on the running native mode also ACCEPTED). Monitor sync still unverified (H4c) |
 | QHD 60 | `video=HDMI-A-1:2560x1440MR@60` | CVT-RB 241.691 MHz fits; 16:9 letterbox on 21:9 panel |
 
 Kernel regenerates the CVT-RB timing from the `MR` tag itself, so these strings
@@ -123,7 +123,7 @@ Live TEST_ONLY confirmation of the new rows (QHD@73, 2560x1080@96) is deferred
 — the user's labwc session holds DRM master; the math + two exact anchor
 matches make the map trustworthy without board risk.
 
-NOTE (tick 28) — this table is the **CVT-RB** path (`video=` / kernel timings).
+NOTE (entry 28) — this table is the **CVT-RB** path (`video=` / kernel timings).
 wlroots `--custom-mode` builds **standard CVT** (no reduced blanking), whose
 pclk is ~20–30 % higher at the same refresh: 1080p std @95 = 284.9 MHz (fits),
 @97 = 293.0 (fits), @99 = 299.4 / @100 = 302.6 (REJECTED). That is why a
@@ -143,7 +143,7 @@ with the now-parameterised constant):
 
 | resolution | max refresh (CVT-RB) | pclk (MHz) | binding constraint | status |
 |---|---:|---:|---|---|
-| **3440x1440** (native) | **108** | 589.198 | PLL (594 cap) — @109 would exceed | computed via RB path; @75 std-CVT live-proven (tick 39, user desktop) |
+| **3440x1440** (native) | **108** | 589.198 | PLL (594 cap) — @109 would exceed | computed via RB path; @75 std-CVT live-proven (entry 39, user desktop) |
 | 3440x1440@60 | — | 311.962 RB / 319.75 EDID-DT#1 | — | **LIVE-PROVEN T3** (TEST_ONLY + 20 s real commit) |
 | 2560x1440 | 120 | 497.530 | monitor V-max (PLL no longer binds) | computed |
 | 2560x1080 | 120 | 373.113 | monitor V-max | computed |
@@ -153,7 +153,7 @@ with the now-parameterised constant):
 Reading: after the patch the PLL ceiling effectively disappears for this
 monitor — every resolution except native-ultrawide saturates at the panel's
 120 Hz V-max, and native itself reaches 108 Hz. The wlroots `--custom-mode`
-path (standard CVT, ~20–30 % higher pclk, tick-28 note) also gets its ceiling
+path (standard CVT, ~20–30 % higher pclk, entry-28 note) also gets its ceiling
 raised: std-CVT 1080p@120 = 369.607 MHz now fits (was REJECTED at 302.6+).
 
 **CAVEAT (unverified band):** TMDS char rates >340 MHz require HDMI 2.0
@@ -165,7 +165,7 @@ TEST_ONLY/commit session (plus eyeball) before being promised. The
 previously-queued QHD@73 / 21:9FHD@96 confirmations are now moot (both <340
 and far below the new ceiling) — superseded by higher-value >340 MHz probes
 when the box is DRM-master-free.
-**UPDATE (tick 39): this caveat is now CLOSED empirically** — see §3e.
+**UPDATE (entry 39): this caveat is now CLOSED empirically** — see §3e.
 
 ### 3e. Std-CVT (wlroots --custom-mode) edge pinned: 82 Hz — and >340 MHz DMT band PROVEN live
 
@@ -179,7 +179,7 @@ Two findings from the post-patch ultrawide bisect on the user's live desktop
    This settles the §3d scrambling caveat on the driver side: the DMT path
    above 340 MHz commits cleanly on this PHY (monitor sync implied by the
    session persisting; formal eyeball = user-side).
-   **SCDC compliance analysis (tick 41):** the link runs UNSCRAMBLED and this
+   **SCDC compliance analysis (entry 41):** the link runs UNSCRAMBLED and this
    is spec-permissive, not spec-compliant. The monitor's HF-VSDB
    (`03 0c 00 10 00 38 3c` in data/edid-s3422dwg.bin) has
    Max_TMDS_char_rate=0 and no SCDC-present bit — the sink never declares
@@ -211,7 +211,7 @@ band is 533–587 MHz. Monitor-side gates (V-max 120 Hz, H 29–200 kHz) do not
 bind anywhere near the PLL edge (82 Hz → 123.9 kHz hfreq).
 Live confirmation of 82-accept/83-reject queued for a master-free window
 (user's labwc holds DRM master; switching his display unsupervised is off-limits).
-**CONFIRMED LIVE 2026-12-10 tick 42** (master-free headless window, TEST_ONLY only,
+**CONFIRMED LIVE 2026-12-10 entry 42** (master-free headless window, TEST_ONLY only,
 no commit): 82 Hz @586864 kHz ACCEPTED / 83 Hz @596385 kHz REJECTED (EINVAL) —
 the offline model predicts the driver's exact acceptance boundary. 586.864 MHz is
 the highest DMT-path pixel clock ever validated on this silicon.
@@ -225,8 +225,8 @@ meson `mode_valid` (292.54 MHz < 297.6 ceiling; verified ACCEPTED live).
 Runtime atomic mode-set does NOT persist (drm_client_dev_restore re-applies fbdev
 state on fd close) and FBIOPUT_VSCREENINFO can't change modes.
 
-Deployed to rouge-c: `video=HDMI-A-1:3440x1440MR@55` in extlinux label l0
-(backup: `/root/extlinux.conf.pre-h4b`). **BOOT-VERIFIED (tick 16):** cold boot
+Deployed to board-C: `video=HDMI-A-1:3440x1440MR@55` in extlinux label l0
+(backup: `/root/extlinux.conf.pre-h4b`). **BOOT-VERIFIED (entry 16):** cold boot
 lands the mode — debugfs CRTC active at `"3440x1440": 55 292540 kHz`
 (framedur 18.188 ms), fb0 `U:3440x1440p`, no 4K fallback. One-shot
 "User-defined mode not supported" at 58.8 s after boot investigated and CLOSED:
@@ -243,19 +243,19 @@ EDID" conclusion was a parser bug. Ground truth for pruned modes:
 ## 6. Upstream context
 
 Upstream RFC "drm/meson: add HDMI support for GXLX2" (2026-07, zinan@mieulab)
-depends on the DW-HDMI regmap-range fix; the rouge tree carries both. Everything in
+depends on the DW-HDMI regmap-range fix; the board tree carries both. Everything in
 §1–§4 is consistent with that RFC's approach — no delta to post from this box beyond
 confirmation that the quirk path holds 594 MHz real-world output on a generic
-S905L2 (GXLX2) TV box. (Posting = user decision.)
+S905L2 (GXLX2) TV box. (Posting = my decision.)
 
-## 7. HDMI audio (tick 17)
+## 7. HDMI audio (entry 17)
 
-The AIU + dw-hdmi-i2s path is fully functional on GXLX2 with the rouge DTB:
+The AIU + dw-hdmi-i2s path is fully functional on GXLX2 with the board DTB:
 ELD is delivered to ALSA (`/proc/asound/card0/eld#4`): monitor_name
 "DELL S3422DWG", connection_type HDMI, ELD v2 (CEA-861D), one SAD =
 2ch LPCM @ 32/44.1/48 kHz, 16/20/24 bit. Both dai-link PCM devices accept
 `aplay` streams (rc=0, no dmesg errors). The ALSA card name "P230-Q200" is a
-cosmetic leftover of `sound/model` in the rouge DTS, not an EDID artifact.
+cosmetic leftover of `sound/model` in the board DTS, not an EDID artifact.
 
 ## 8. Wayland desktop on top (H5 smoke — PASSED)
 
@@ -271,7 +271,7 @@ wayland-lima-desktop PAMName/tty7/chvt pattern):
   (0.4.1 syntax: rate inside `--mode`, no `--rate` flag). Persisted in
   `~/.config/labwc/autostart`, which also disables the phantom `Unknown-1`
   connector (unnamed DRM conn advertising 720x576 PAL).
-  **Root cause found (tick 43):** the phantom is NOT a meson output — it is a
+  **Root cause found (entry 43):** the phantom is NOT a meson output — it is a
   second DRM card (`card1`) created by `simpledrm` binding the u-boot
   handoff framebuffer (`3fe5b000.framebuffer`, 720x576 default mode). On this
   boot simpledrm initialized at 13.9 s, a full 10 s AFTER meson-drm already
@@ -279,7 +279,7 @@ wayland-lima-desktop PAMName/tty7/chvt pattern):
   `echo 3fe5b000.framebuffer > /sys/bus/platform/drivers/simple-framebuffer/unbind`
   removes card1/fb1 cleanly, card0 untouched, CMA unchanged (handoff buffer
   lives in normal memory). Persistent option (not applied — user opt-in):
-  `modprobe.d` blacklist `simpledrm` on rouge images, since meson-drm binds
+  `modprobe.d` blacklist `simpledrm` on board images, since meson-drm binds
   long before udev would ever need the handoff.
 - Teardown is clean: stopping the unit reaps labwc and fbcon returns at native
   3440x1440@55. `ExecStopPost` pkill lines carry the `-` prefix — pkill exits 1

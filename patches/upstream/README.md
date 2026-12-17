@@ -1,7 +1,7 @@
 # Upstream series — drm/meson od=1 PLL patch
 
 Single patch against **pristine v7.2** (`git clone -s --branch v7.2` from the
-rouge worktree bare), validated 2026-12-10 (T4):
+board worktree bare), validated 2026-12-10 (T4):
 
 * applies cleanly to v7.2 (file untouched by the Armbian meson64-7.2 series —
   the only delta vs pristine is this patch);
@@ -10,11 +10,11 @@ rouge worktree bare), validated 2026-12-10 (T4):
 * compile-tested in podman debian:trixie against the board's own `.config`
   (`make drivers/gpu/drm/meson/meson_vclk.o` → PASS);
 * patched pristine file is **byte-identical** to the worktree file that was
-  live-verified on aml-rouge-c in T3 (3440x1440@60 + 1080p120 real commits).
+  live-verified on aml-board-C in T3 (3440x1440@60 + 1080p120 real commits).
 
 ## Before sending (user actions)
 
-1. Fix the author identity: replace `From: Hermes <hermes@fatbird>` and the
+1. Fix the author identity: replace `From: my assistant <root@localhost>` and the
    cover-letter `From:` with your real name + email.
 2. Add `Signed-off-by: Your Name <you@example.com>` to 0001 (checkpatch's only
    remaining error).

@@ -2,7 +2,7 @@
 """
 T1 — GXL/GXLX2 HDMI vid-PLL math model + solver (userspace, offline).
 
-Field layout (cross-verified from the rouge 7.2 worktree):
+Field layout (cross-verified from the board 7.2 worktree):
   drivers/clk/meson/gxbb.c  gxl_hdmi_pll_dco:
     HHI_HDMI_PLL_CNTL  (offset 0x320): m = bits[8:0], n = bits[13:9],
                                        en = bit30, rst = bit28, lock = bit31
@@ -169,7 +169,7 @@ def check_vic_table():
 
 
 def check_dmt_boundary():
-    """Live-observed TEST_ONLY results from the board (ticks 5/6/21/28):
+    """Live-observed TEST_ONLY results from the board (entries 5/6/21/28):
     kernel find_params must accept/reject exactly these."""
     LIVE = [
         # (pixel_hz, name, kernel_accepted)

@@ -1,5 +1,5 @@
 #!/bin/sh
-# H4b boot-verification battery — READ-ONLY, run on rouge-c after a boot.
+# H4b boot-verification battery — READ-ONLY, run on board-C after a boot.
 # Confirms whether `video=HDMI-A-1:3440x1440MR@55` on the extlinux l0 line
 # actually landed as the active fbcon mode (vs falling back to 4K@60).
 echo "=== uptime ==="; uptime -p

@@ -1,8 +1,8 @@
 # cvt-env — usable mode envelope for the S3422DWG on the GXL DMT PLL ceiling
 
-`cvt_fn.inc` is the VERBATIM `drm_cvt_mode()` body extracted from the rouge tree:
+`cvt_fn.inc` is the VERBATIM `drm_cvt_mode()` body extracted from the board tree:
 
-    git -C ~/Downloads/aml-x96q-rouge-905l/cache/git-bare/kernel \
+    git -C ~/Downloads/aml-x96q-board-905l/cache/git-bare/kernel \
         show kernel-meson64-7.2:drivers/gpu/drm/drm_modes.c | sed -n '560,900p'
     # then slice the function (in 7.2 drm_cvt.c was folded into drm_modes.c)
 

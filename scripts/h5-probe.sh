@@ -1,5 +1,5 @@
 #!/bin/sh
-# H5 smoke verification battery v2 (run as root on rouge-c)
+# H5 smoke verification battery v2 (run as root on board-C)
 W() { sudo -u qvy env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 "$@"; }
 
 echo "== wlr-randr help =="
